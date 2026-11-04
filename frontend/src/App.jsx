@@ -24,6 +24,8 @@ import AceitarConviteResponsavel from "./pages/AceitarConviteResponsavel";
 import ResponsavelDashboardPage from "./pages/ResponsavelDashboardPage";
 import ResponsavelAlunosPage from "./pages/ResponsavelAlunosPage";
 import ResponsavelPerfilPage from "./pages/ResponsavelPerfilPage";
+import PlanosPage from "./pages/PlanosPage";
+import UpgradePlusPage from "./pages/UpgradePlusPage";
 import "./App.css";
 
 export default function App() {
@@ -59,6 +61,8 @@ export default function App() {
                   />
                 </Route>
                 <Route path="/assistente" element={<AssistenteIAPage />} />
+                <Route path="/planos" element={<PlanosPage />} />
+                <Route path="/upgrade" element={<UpgradePlusPage />} />
                 <Route path="/perfil" element={<PerfilPage />} />
               </Route>
 

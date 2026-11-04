@@ -13,8 +13,10 @@ import {
   Trophy,
   User,
 } from "lucide-react";
+import MinhaAssinatura from "../components/assinatura/MinhaAssinatura";
 import MeusResponsaveis from "../components/responsaveis/MeusResponsaveis";
 import TelegramConfiguracao from "../components/telegram/TelegramConfiguracao";
+import useAssinatura from "../hooks/useAssinatura";
 import { extrairMensagemErro } from "../services/api";
 import { atualizarAlunoLocal, limparSessao, obterAluno } from "../services/authService";
 import {
@@ -24,6 +26,7 @@ import {
   obterPerfil,
 } from "../services/perfilService";
 import { obterPreferencias, salvarPreferencias, TEMA_CLARO, TEMA_ESCURO } from "../utils/tema";
+import { useNavigate } from "react-router-dom";
 
 function iconeConquista(cor) {
   if (cor === "azul") return <Target size={18} color="#93c5fd" />;
@@ -32,6 +35,8 @@ function iconeConquista(cor) {
 }
 
 export default function PerfilPage() {
+  const navigate = useNavigate();
+  const { temRecurso } = useAssinatura();
   const [perfil, setPerfil] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -261,9 +266,7 @@ export default function PerfilPage() {
             </button>
           </section>
 
-          <TelegramConfiguracao />
-
-          <MeusResponsaveis
+          <MinhaAssinatura
             onMensagem={(msg, isErro) => {
               if (isErro) setErro(msg);
               else {
@@ -272,6 +275,50 @@ export default function PerfilPage() {
               }
             }}
           />
+
+          {temRecurso("telegram") ? (
+            <TelegramConfiguracao />
+          ) : (
+            <section className="shell-perfil-card">
+              <h2>Telegram 🔒</h2>
+              <p className="shell-muted">
+                Notificações no Telegram são exclusivas do StudyHub Plus.
+              </p>
+              <button
+                type="button"
+                className="shell-btn-primary"
+                onClick={() => navigate("/upgrade?recurso=telegram")}
+              >
+                Conhecer o Plus
+              </button>
+            </section>
+          )}
+
+          {temRecurso("responsaveis") ? (
+            <MeusResponsaveis
+              onMensagem={(msg, isErro) => {
+                if (isErro) setErro(msg);
+                else {
+                  setErro("");
+                  setSucesso(msg);
+                }
+              }}
+            />
+          ) : (
+            <section className="shell-perfil-card">
+              <h2>Meus Responsáveis 🔒</h2>
+              <p className="shell-muted">
+                O Controle dos Pais é exclusivo do StudyHub Plus.
+              </p>
+              <button
+                type="button"
+                className="shell-btn-primary"
+                onClick={() => navigate("/upgrade?recurso=responsaveis")}
+              >
+                Conhecer o Plus
+              </button>
+            </section>
+          )}
         </div>
 
         <div className="shell-perfil-col">

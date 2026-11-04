@@ -5,7 +5,8 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
+from apps.assinaturas.permissions import RequiresCadernoPlus
 from apps.responsaveis.permissions import IsAluno
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -48,7 +49,7 @@ def obter_caderno_aluno(aluno, pk):
 
 
 class CadernoListCreateAPIView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def get_queryset(self):
         return queryset_cadernos(self.request.user).order_by("ordem", "titulo")
@@ -77,7 +78,7 @@ class CadernoListCreateAPIView(generics.ListCreateAPIView):
 
 
 class CadernoDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, IsAluno, IsDonoCaderno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus, IsDonoCaderno]
     lookup_field = "pk"
 
     def get_queryset(self):
@@ -126,7 +127,7 @@ class CadernoDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PaginaListCreateAPIView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def get_caderno(self):
         return obter_caderno_aluno(self.request.user, self.kwargs["pk"])
@@ -164,7 +165,7 @@ class PaginaListCreateAPIView(generics.ListCreateAPIView):
 
 
 class PaginaDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, IsAluno, IsDonoPagina]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus, IsDonoPagina]
     lookup_field = "pk"
 
     def get_queryset(self):
@@ -210,7 +211,7 @@ class PaginaDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PaginaDuplicarAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
         pagina = queryset_paginas(request.user).get(pk=pk)
@@ -240,7 +241,7 @@ class PaginaDuplicarAPIView(APIView):
 
 
 class PaginaMoverAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
         pagina = queryset_paginas(request.user).get(pk=pk)
@@ -272,7 +273,7 @@ class PaginaMoverAPIView(APIView):
 
 
 class PaginaFavoritarAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def patch(self, request, pk):
         pagina = queryset_paginas(request.user).get(pk=pk)
@@ -294,7 +295,7 @@ class PaginaFavoritarAPIView(APIView):
 
 
 class PaginaPesquisarAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def get(self, request):
         q = (request.query_params.get("q") or "").strip()
@@ -317,7 +318,7 @@ class PaginaPesquisarAPIView(APIView):
 
 
 class PaginaReordenarAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
         caderno = obter_caderno_aluno(request.user, pk)
@@ -337,7 +338,7 @@ class PaginaReordenarAPIView(APIView):
 
 
 class PaginaExportarPdfAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
         pagina = queryset_paginas(request.user).get(pk=pk)
@@ -352,7 +353,7 @@ class PaginaExportarPdfAPIView(APIView):
 
 
 class ImagemUploadAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, pk):
@@ -386,7 +387,7 @@ class ImagemUploadAPIView(APIView):
 
 
 class CadernoPesquisarAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def get(self, request):
         q = (request.query_params.get("q") or "").strip()

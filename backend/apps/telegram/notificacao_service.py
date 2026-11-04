@@ -84,6 +84,11 @@ def _ja_notificou(aluno_id: int, tarefa_id: int, tipo: str) -> bool:
 
 def _enviar_notificacao(config: ConfiguracaoTelegram, tarefa: Tarefa, tipo: str) -> str:
     aluno = config.aluno
+    from apps.assinaturas.features import RECURSO_TELEGRAM, aluno_tem_recurso
+
+    # Free / Plus expirado: preserva vínculo, mas suspende envios
+    if not aluno_tem_recurso(aluno, RECURSO_TELEGRAM):
+        return "ignorado"
     if _ja_notificou(aluno.pk, tarefa.pk, tipo):
         return "ignorado"
 

@@ -15,6 +15,8 @@ from apps.responsaveis.dashboard_service import (
     montar_relatorios,
 )
 from apps.responsaveis.models import Responsavel, ResponsavelAluno, StatusVinculo
+from apps.assinaturas.features import aluno_tem_recurso, RECURSO_RESPONSAVEIS
+from apps.assinaturas.permissions import RequiresResponsaveisPlus
 from apps.responsaveis.permissions import IsAluno, IsResponsavel, vinculo_ativo
 from apps.responsaveis.serializers import (
     AceitarConviteSerializer,
@@ -41,7 +43,7 @@ class ConviteUserThrottle(UserRateThrottle):
 
 
 class ConvidarResponsavelAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresResponsaveisPlus]
     throttle_classes = [ConviteUserThrottle]
 
     def post(self, request):
@@ -75,14 +77,14 @@ class ConvidarResponsavelAPIView(APIView):
 
 
 class MeusResponsaveisAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresResponsaveisPlus]
 
     def get(self, request):
         return Response({"itens": listar_meus_responsaveis(request.user)})
 
 
 class ReenviarConviteAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresResponsaveisPlus]
     throttle_classes = [ConviteUserThrottle]
 
     def post(self, request, convite_id: int):
@@ -104,7 +106,7 @@ class ReenviarConviteAPIView(APIView):
 
 
 class CancelarConviteAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresResponsaveisPlus]
 
     def delete(self, request, convite_id: int):
         try:
@@ -115,7 +117,7 @@ class CancelarConviteAPIView(APIView):
 
 
 class RemoverVinculoAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsAluno]
+    permission_classes = [IsAuthenticated, IsAluno, RequiresResponsaveisPlus]
 
     def delete(self, request, vinculo_id: int):
         try:
@@ -204,7 +206,21 @@ class _AlunoAutorizadoMixin:
                 {"erro": "Você não tem acesso a este aluno."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        return vinculo.aluno
+        aluno = vinculo.aluno
+        # Painel acadêmico do responsável depende do Plus do ALUNO
+        if not aluno_tem_recurso(aluno, RECURSO_RESPONSAVEIS):
+            return Response(
+                {
+                    "code": "PLAN_UPGRADE_REQUIRED",
+                    "message": (
+                        "O acompanhamento acadêmico está disponível enquanto "
+                        "o aluno mantiver o StudyHub Plus."
+                    ),
+                    "required_plan": "PLUS",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return aluno
 
 
 class ResponsavelAlunoDashboardAPIView(_AlunoAutorizadoMixin, APIView):

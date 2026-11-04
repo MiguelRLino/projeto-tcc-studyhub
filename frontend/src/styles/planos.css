@@ -1,0 +1,257 @@
+.planos-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0.5rem 0 2rem;
+}
+
+.planos-hero {
+  margin-bottom: 1.75rem;
+}
+
+.planos-eyebrow {
+  color: var(--sh-accent, #a78bfa);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.planos-hero h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--sh-text, #f8fafc);
+}
+
+.planos-hero p {
+  margin: 0;
+  color: var(--sh-muted, #94a3b8);
+  max-width: 40rem;
+}
+
+.planos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.planos-card {
+  position: relative;
+  background: var(--sh-card, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--sh-border, rgba(148, 163, 184, 0.18));
+  border-radius: 18px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.planos-card-plus {
+  border-color: rgba(167, 139, 250, 0.55);
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.15),
+    0 18px 40px rgba(79, 70, 229, 0.18);
+  background: linear-gradient(
+    160deg,
+    rgba(76, 29, 149, 0.35),
+    rgba(15, 23, 42, 0.92) 45%
+  );
+}
+
+.planos-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(167, 139, 250, 0.2);
+  color: #ddd6fe;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.planos-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--sh-text, #f8fafc);
+}
+
+.planos-preco {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--sh-text, #f8fafc);
+}
+
+.planos-preco span {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--sh-muted, #94a3b8);
+  margin-left: 0.35rem;
+}
+
+.planos-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+}
+
+.planos-card li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sh-muted, #cbd5e1);
+  font-size: 0.95rem;
+}
+
+.planos-card li svg {
+  color: #a78bfa;
+  flex-shrink: 0;
+}
+
+.planos-plus-icons {
+  display: flex;
+  gap: 0.75rem;
+  color: #c4b5fd;
+}
+
+.planos-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.planos-btn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.planos-btn-primary {
+  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  color: #fff;
+}
+
+.planos-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.planos-btn-ghost {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--sh-text, #e2e8f0);
+}
+
+.planos-linkish {
+  background: none;
+  border: none;
+  color: #c4b5fd;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  padding: 0.25rem 0;
+}
+
+.planos-voltar {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  color: var(--sh-muted, #94a3b8);
+  cursor: pointer;
+  font: inherit;
+}
+
+.planos-alert {
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.planos-alert-erro {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+}
+
+.planos-alert-ok {
+  background: rgba(34, 197, 94, 0.12);
+  color: #bbf7d0;
+}
+
+.planos-upgrade {
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+}
+
+.planos-upgrade-card {
+  max-width: 420px;
+  width: 100%;
+  background: var(--sh-card, rgba(15, 23, 42, 0.9));
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: 20px;
+  padding: 2rem;
+  text-align: center;
+}
+
+.planos-upgrade-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 1rem;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(167, 139, 250, 0.18);
+  color: #c4b5fd;
+}
+
+.planos-upgrade-card h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  color: var(--sh-text, #f8fafc);
+}
+
+.planos-upgrade-card p,
+.planos-upgrade-card li {
+  color: var(--sh-muted, #94a3b8);
+}
+
+.planos-upgrade-card ul {
+  text-align: left;
+  margin: 1rem 0 1.5rem;
+  padding-left: 1.1rem;
+}
+
+.planos-upgrade-card .planos-btn {
+  width: 100%;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.shell-nav-lock {
+  margin-left: auto;
+  opacity: 0.75;
+}
+
+.shell-assinatura-card {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 800px) {
+  .planos-grid {
+    grid-template-columns: 1fr;
+  }
+}

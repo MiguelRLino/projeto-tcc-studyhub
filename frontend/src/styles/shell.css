@@ -85,6 +85,11 @@ html[data-theme="escuro"] {
   flex: 1;
 }
 
+.shell-nav button.shell-nav-locked {
+  width: 100%;
+  opacity: 0.9;
+}
+
 .shell-nav a,
 .shell-nav button.linkish,
 .shell-nav-footer button.linkish {

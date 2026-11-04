@@ -47,6 +47,9 @@ class AlunoCadastroView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         aluno = serializer.save()
+        from apps.assinaturas.features import garantir_assinatura_free
+
+        garantir_assinatura_free(aluno)
         token = criar_token_acesso(aluno.id_aluno)
         return Response(
             {
@@ -204,6 +207,9 @@ class AlunoGoogleLoginView(APIView):
                 senha=make_password(secrets.token_urlsafe(64)),
             )
 
+        from apps.assinaturas.features import garantir_assinatura_free
+
+        garantir_assinatura_free(aluno)
         token = criar_token_acesso(aluno.id_aluno)
         publico = AlunoPublicoSerializer(aluno).data
         return Response(

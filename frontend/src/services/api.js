@@ -18,7 +18,9 @@ function requisicaoPublicaSemAuth(config) {
     url.includes("/api/alunos/cadastro/") ||
     url.includes("/api/alunos/recuperar-senha/") ||
     url.includes("/api/responsaveis/convites/validar/") ||
-    url.includes("/api/responsaveis/login/")
+    url.includes("/api/responsaveis/login/") ||
+    url.includes("/api/planos/") ||
+    url.includes("/api/pagamentos/webhooks/")
   );
 }
 

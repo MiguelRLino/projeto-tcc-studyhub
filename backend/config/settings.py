@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.assistente_ia",
     "apps.telegram",
     "apps.responsaveis",
+    "apps.assinaturas",
 ]
 
 MIDDLEWARE = [
@@ -121,6 +122,17 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip()
 # Telegram — notificações (token somente no backend)
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "").strip()
+
+# AbacatePay — assinaturas (chaves somente no backend)
+ABACATEPAY_API_KEY = os.getenv("ABACATEPAY_API_KEY", "").strip()
+ABACATEPAY_WEBHOOK_SECRET = os.getenv("ABACATEPAY_WEBHOOK_SECRET", "").strip()
+ABACATEPAY_WEBHOOK_SIGNING_KEY = os.getenv("ABACATEPAY_WEBHOOK_SIGNING_KEY", "").strip()
+ABACATEPAY_BASE_URL = os.getenv(
+    "ABACATEPAY_BASE_URL", "https://api.abacatepay.com/v2"
+).strip().rstrip("/")
+ABACATEPAY_PLUS_PRODUCT_ID = os.getenv("ABACATEPAY_PLUS_PRODUCT_ID", "").strip()
+ABACATEPAY_METHODS = os.getenv("ABACATEPAY_METHODS", "CARD").strip()
+BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").strip().rstrip("/")
 
 # Cache — limite de uso do Assistente IA
 CACHES = {

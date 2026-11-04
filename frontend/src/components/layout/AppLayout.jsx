@@ -6,8 +6,10 @@ import {
   CalendarDays,
   CheckSquare,
   Clock,
+  Crown,
   GraduationCap,
   LayoutDashboard,
+  Lock,
   LogOut,
   Sparkles,
   User,
@@ -17,16 +19,49 @@ import {
   ehResponsavel,
   limparSessao,
 } from "../../services/authService";
+import useAssinatura from "../../hooks/useAssinatura";
 import "../../styles/shell.css";
 import "../../styles/responsaveis.css";
+import "../../styles/planos.css";
+
+function NavItem({ to, end, icon: Icon, label, locked, onLocked }) {
+  if (locked) {
+    return (
+      <button
+        type="button"
+        className="linkish shell-nav-locked"
+        onClick={onLocked}
+      >
+        <Icon size={18} />
+        {label}
+        <Lock size={14} className="shell-nav-lock" aria-hidden />
+      </button>
+    );
+  }
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) => (isActive ? "shell-nav-active" : undefined)}
+    >
+      <Icon size={18} />
+      {label}
+    </NavLink>
+  );
+}
 
 export default function AppLayout() {
   const navigate = useNavigate();
   const responsavel = ehResponsavel();
+  const { temRecurso } = useAssinatura();
 
   function handleSair() {
     limparSessao();
     navigate("/login", { replace: true });
+  }
+
+  function irUpgrade(recurso) {
+    navigate(`/upgrade?recurso=${encodeURIComponent(recurso)}`);
   }
 
   return (
@@ -47,119 +82,51 @@ export default function AppLayout() {
         <nav className="shell-nav">
           {responsavel ? (
             <>
-              <NavLink
+              <NavItem
                 to="/responsavel"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
                 end
-              >
-                <LayoutDashboard size={18} />
-                Dashboard
-              </NavLink>
-              <NavLink
-                to="/responsavel/alunos"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <Users size={18} />
-                Meus Alunos
-              </NavLink>
-              <NavLink
-                to="/responsavel/perfil"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <User size={18} />
-                Perfil
-              </NavLink>
+                icon={LayoutDashboard}
+                label="Dashboard"
+              />
+              <NavItem to="/responsavel/alunos" icon={Users} label="Meus Alunos" />
+              <NavItem to="/responsavel/perfil" icon={User} label="Perfil" />
             </>
           ) : (
             <>
-              <NavLink
+              <NavItem
                 to="/dashboard"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
                 end
-              >
-                <LayoutDashboard size={18} />
-                Dashboard
-              </NavLink>
-              <NavLink
-                to="/disciplinas"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <BookOpen size={18} />
-                Disciplinas
-              </NavLink>
-              <NavLink
-                to="/tarefas"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <CheckSquare size={18} />
-                Tarefas
-              </NavLink>
-              <NavLink
-                to="/sessoes"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <Clock size={18} />
-                Sessões de Estudo
-              </NavLink>
-              <NavLink
-                to="/calendario"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <CalendarDays size={18} />
-                Calendário
-              </NavLink>
-              <NavLink
-                to="/relatorios"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <BarChart3 size={18} />
-                Relatórios
-              </NavLink>
-              <NavLink
+                icon={LayoutDashboard}
+                label="Dashboard"
+              />
+              <NavItem to="/disciplinas" icon={BookOpen} label="Disciplinas" />
+              <NavItem to="/tarefas" icon={CheckSquare} label="Tarefas" />
+              <NavItem to="/sessoes" icon={Clock} label="Sessões de Estudo" />
+              <NavItem to="/calendario" icon={CalendarDays} label="Calendário" />
+              <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
+              <NavItem
                 to="/cadernos"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <BookMarked size={18} />
-                Caderno Digital
-              </NavLink>
-              <NavLink
+                icon={BookMarked}
+                label="Caderno Digital"
+                locked={!temRecurso("caderno_digital")}
+                onLocked={() => irUpgrade("caderno_digital")}
+              />
+              <NavItem
                 to="/assistente"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <Sparkles size={18} />
-                Assistente IA
-              </NavLink>
-              <NavLink
+                icon={Sparkles}
+                label="Assistente IA"
+                locked={!temRecurso("assistente_ia")}
+                onLocked={() => irUpgrade("assistente_ia")}
+              />
+              <NavItem
                 to="/perfil"
-                className={({ isActive }) =>
-                  isActive ? "shell-nav-active" : undefined
-                }
-              >
-                <User size={18} />
-                Perfil
-              </NavLink>
+                icon={Users}
+                label="Responsáveis"
+                locked={!temRecurso("responsaveis")}
+                onLocked={() => irUpgrade("responsaveis")}
+              />
+              <NavItem to="/planos" icon={Crown} label="Planos" />
+              <NavItem to="/perfil" icon={User} label="Perfil" />
             </>
           )}
         </nav>

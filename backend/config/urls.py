@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/", include("apps.assistente_ia.urls")),
     path("api/", include("apps.telegram.urls")),
     path("api/responsaveis/", include("apps.responsaveis.urls")),
+    path("api/", include("apps.assinaturas.urls")),
 ]
 
 if settings.DEBUG:
