@@ -250,8 +250,247 @@
   margin-top: 0.5rem;
 }
 
+.sh-assinatura {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.sh-assinatura-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.sh-assinatura-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, rgba(124, 58, 237, 0.35), rgba(99, 102, 241, 0.2));
+  color: #c4b5fd;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.sh-assinatura-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.sh-assinatura-titles h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--sh-text, #f8fafc);
+}
+
+.sh-assinatura-titles p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sh-muted, #94a3b8);
+}
+
+.sh-assinatura-badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sh-assinatura-badge--ok {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.sh-assinatura-badge--aviso {
+  background: rgba(251, 191, 36, 0.14);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.sh-assinatura-badge--alerta {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+.sh-assinatura-badge--neutro {
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.sh-assinatura-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sh-assinatura-item {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 14px;
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sh-assinatura-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sh-muted, #94a3b8);
+  font-weight: 600;
+}
+
+.sh-assinatura-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--sh-text, #f8fafc);
+}
+
+.sh-assinatura-spark {
+  color: #c4b5fd;
+}
+
+.sh-assinatura-hint {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.sh-assinatura-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sh-assinatura-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sh-assinatura-link {
+  background: none;
+  border: none;
+  color: #c4b5fd;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0.25rem 0;
+}
+
+.sh-assinatura-pagamentos {
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.sh-assinatura-pagamentos h3 {
+  margin: 0 0 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  color: var(--sh-text, #e2e8f0);
+}
+
+.sh-assinatura-pagamentos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sh-assinatura-pagamentos li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 0.88rem;
+}
+
+.sh-assinatura-pag-valor {
+  font-weight: 650;
+  color: var(--sh-text, #f8fafc);
+}
+
+.sh-assinatura-pag-status {
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.sh-assinatura-pag-status--paid {
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.sh-assinatura-pag-status--pending {
+  background: rgba(251, 191, 36, 0.14);
+  color: #fde68a;
+}
+
+.sh-assinatura-pag-status--failed,
+.sh-assinatura-pag-status--disputed {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fecaca;
+}
+
+.sh-assinatura-pag-status--refunded {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.sh-assinatura-pag-data {
+  color: var(--sh-muted, #94a3b8);
+  font-size: 0.8rem;
+}
+
 @media (max-width: 800px) {
   .planos-grid {
     grid-template-columns: 1fr;
   }
+
+  .sh-assinatura-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sh-assinatura-head {
+    flex-wrap: wrap;
+  }
+
+  .sh-assinatura-pagamentos li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .sh-assinatura-pag-data {
+    grid-column: 1 / -1;
+  }
 }
+

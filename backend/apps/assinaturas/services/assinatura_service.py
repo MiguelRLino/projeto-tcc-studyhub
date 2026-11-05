@@ -275,6 +275,168 @@ def _registrar_pagamento(
     return obj
 
 
+def _primeiro_item(data) -> dict | None:
+    if isinstance(data, list):
+        return data[0] if data else None
+    if isinstance(data, dict):
+        # envelope { data: [...] } já vem desembrulhado no client; ainda assim
+        itens = data.get("data") if "data" in data else None
+        if isinstance(itens, list):
+            return itens[0] if itens else None
+        if data.get("id"):
+            return data
+    return None
+
+
+@transaction.atomic
+def sincronizar_assinatura_com_provedor(aluno: Aluno) -> dict:
+    """
+    Consulta a AbacatePay pelo checkout/subscription locais.
+    Necessário em desenvolvimento (webhook não chega em localhost) e para
+    reconciliar quando um webhook for perdido.
+    """
+    assinatura = garantir_assinatura_free(aluno)
+    if assinatura.tem_acesso_plus() and assinatura.status == StatusAssinatura.ACTIVE:
+        from apps.assinaturas.features import serializar_assinatura
+
+        return {
+            "atualizado": False,
+            "mensagem": "StudyHub Plus já está ativo.",
+            "assinatura": serializar_assinatura(aluno),
+        }
+
+    client = AbacatePayClient()
+    if not client.configurado:
+        raise AssinaturaErro(
+            "Pagamentos ainda não configurados. Configure ABACATEPAY_API_KEY no backend.",
+            status_code=503,
+        )
+
+    checkout_id = (assinatura.abacate_checkout_id or "").strip()
+    if not checkout_id and not assinatura.abacate_subscription_id:
+        raise AssinaturaErro(
+            "Nenhum checkout pendente encontrado. Clique em Assinar Plus novamente.",
+            status_code=400,
+        )
+
+    remoto_sub = None
+    checkout = None
+
+    if checkout_id:
+        try:
+            checkout = client.obter_checkout_assinatura(checkout_id)
+        except AbacatePayError as exc:
+            raise AssinaturaErro(exc.mensagem, status_code=exc.status_code or 502) from exc
+
+        status_checkout = (checkout.get("status") or "").upper()
+        if status_checkout == "PAID":
+            try:
+                lista = client.listar_assinaturas(checkoutId=checkout_id)
+            except AbacatePayError as exc:
+                raise AssinaturaErro(exc.mensagem, status_code=exc.status_code or 502) from exc
+            remoto_sub = _primeiro_item(lista)
+        elif status_checkout in ("PENDING", "EXPIRED", "CANCELLED"):
+            from apps.assinaturas.features import serializar_assinatura
+
+            return {
+                "atualizado": False,
+                "mensagem": (
+                    "Pagamento ainda não confirmado na AbacatePay."
+                    if status_checkout == "PENDING"
+                    else f"Checkout com status {status_checkout}."
+                ),
+                "checkout_status": status_checkout,
+                "assinatura": serializar_assinatura(aluno),
+            }
+
+    if not remoto_sub and assinatura.abacate_subscription_id:
+        try:
+            remoto_sub = client.obter_assinatura(assinatura.abacate_subscription_id)
+        except AbacatePayError as exc:
+            raise AssinaturaErro(exc.mensagem, status_code=exc.status_code or 502) from exc
+
+    if not remoto_sub:
+        raise AssinaturaErro(
+            "Assinatura ainda não encontrada na AbacatePay. Aguarde alguns segundos e tente de novo.",
+            status_code=404,
+        )
+
+    status_remoto = (remoto_sub.get("status") or "").upper()
+    if status_remoto != "ACTIVE":
+        from apps.assinaturas.features import serializar_assinatura
+
+        return {
+            "atualizado": False,
+            "mensagem": f"Assinatura no provedor está {status_remoto}.",
+            "assinatura": serializar_assinatura(aluno),
+        }
+
+    customer_id = remoto_sub.get("customerId") or (
+        checkout.get("customerId") if checkout else ""
+    ) or ""
+    payment = None
+    if checkout:
+        payment = {
+            "id": f"sync_{checkout.get('id')}",
+            "amount": checkout.get("paidAmount") or checkout.get("amount") or 2990,
+            "paidAmount": checkout.get("paidAmount") or checkout.get("amount") or 2990,
+            "status": "PAID",
+            "methods": checkout.get("methods") or [remoto_sub.get("method") or "CARD"],
+            "receiptUrl": checkout.get("receiptUrl") or "",
+            "currency": "BRL",
+        }
+
+    ativar_plus_pago(
+        assinatura,
+        subscription_id=remoto_sub.get("id") or "",
+        customer_id=customer_id or "",
+        payment=payment,
+        metodo=remoto_sub.get("method") or "",
+    )
+
+    # Ajusta datas com o ciclo oficial da AbacatePay, quando vierem
+    from datetime import datetime, time
+
+    from django.utils.dateparse import parse_date, parse_datetime
+
+    def _parse_dt(valor):
+        if not valor:
+            return None
+        dt = parse_datetime(str(valor))
+        if dt:
+            return timezone.make_aware(dt) if timezone.is_naive(dt) else dt
+        d = parse_date(str(valor))
+        if not d:
+            return None
+        dt = datetime.combine(d, time(23, 59, 59))
+        return timezone.make_aware(dt) if timezone.is_naive(dt) else dt
+
+    inicio = _parse_dt(remoto_sub.get("currentPeriodStart"))
+    fim = _parse_dt(
+        remoto_sub.get("currentPeriodEnd") or remoto_sub.get("nextChargeAt")
+    )
+    if inicio or fim:
+        assinatura.refresh_from_db()
+        campos = []
+        if inicio:
+            assinatura.periodo_inicio = inicio
+            campos.append("periodo_inicio")
+        if fim:
+            assinatura.periodo_fim = fim
+            assinatura.proxima_renovacao = fim
+            campos.extend(["periodo_fim", "proxima_renovacao"])
+        campos.append("data_atualizacao")
+        assinatura.save(update_fields=campos)
+
+    from apps.assinaturas.features import serializar_assinatura
+
+    return {
+        "atualizado": True,
+        "mensagem": "Pagamento confirmado! StudyHub Plus liberado.",
+        "assinatura": serializar_assinatura(aluno),
+    }
+
+
 @transaction.atomic
 def solicitar_cancelamento(aluno: Aluno) -> dict:
     assinatura = garantir_assinatura_free(aluno)

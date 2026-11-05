@@ -12,7 +12,7 @@ import {
 import { extrairMensagemErro } from "../services/api";
 import {
   criarCheckoutPlus,
-  obterMinhaAssinatura,
+  sincronizarAssinatura,
 } from "../services/assinaturaService";
 import useAssinatura from "../hooks/useAssinatura";
 import "../styles/planos.css";
@@ -41,13 +41,29 @@ export default function PlanosPage() {
   const [assinando, setAssinando] = useState(false);
 
   useEffect(() => {
-    if (params.get("checkout") === "sucesso") {
-      setSucesso(
-        "Pagamento em processamento. Assim que a AbacatePay confirmar, o Plus será liberado automaticamente."
-      );
-      const t = setTimeout(() => atualizar(), 1500);
-      return () => clearTimeout(t);
+    if (params.get("checkout") !== "sucesso") return undefined;
+    let cancelado = false;
+    async function confirmar() {
+      setSucesso("Confirmando pagamento na AbacatePay…");
+      try {
+        const { data } = await sincronizarAssinatura();
+        if (cancelado) return;
+        await atualizar();
+        setSucesso(
+          data?.mensagem ||
+            "Pagamento confirmado! StudyHub Plus liberado."
+        );
+      } catch (e) {
+        if (cancelado) return;
+        setErro(extrairMensagemErro(e));
+        setSucesso("");
+        await atualizar();
+      }
     }
+    confirmar();
+    return () => {
+      cancelado = true;
+    };
   }, [params, atualizar]);
 
   async function handleAssinar() {
@@ -69,10 +85,11 @@ export default function PlanosPage() {
 
   async function handleAtualizarStatus() {
     setErro("");
+    setSucesso("");
     try {
-      await obterMinhaAssinatura();
+      const { data } = await sincronizarAssinatura();
       await atualizar();
-      setSucesso("Status atualizado.");
+      setSucesso(data?.mensagem || "Status atualizado.");
     } catch (e) {
       setErro(extrairMensagemErro(e));
     }
@@ -153,13 +170,13 @@ export default function PlanosPage() {
               {assinando ? "Redirecionando…" : "Assinar Plus"}
             </button>
           )}
-          {assinatura.status === "PENDING" ? (
+          {!temPlus ? (
             <button
               type="button"
               className="planos-linkish"
               onClick={handleAtualizarStatus}
             >
-              Já paguei — atualizar status
+              Já paguei — confirmar pagamento
             </button>
           ) : null}
         </article>

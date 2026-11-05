@@ -12,6 +12,7 @@ from apps.assinaturas.serializers import PagamentoSerializer, PlanoSerializer
 from apps.assinaturas.services.assinatura_service import (
     AssinaturaErro,
     criar_checkout_plus,
+    sincronizar_assinatura_com_provedor,
     solicitar_cancelamento,
 )
 from apps.assinaturas.services.webhook_service import (
@@ -65,6 +66,19 @@ class CancelarAssinaturaAPIView(APIView):
     def post(self, request):
         try:
             data = solicitar_cancelamento(request.user)
+        except AssinaturaErro as exc:
+            return Response({"erro": exc.mensagem}, status=exc.status_code)
+        return Response(data)
+
+
+class SincronizarAssinaturaAPIView(APIView):
+    """Confirma pagamento consultando a AbacatePay (útil sem webhook em localhost)."""
+
+    permission_classes = [IsAuthenticated, IsAluno]
+
+    def post(self, request):
+        try:
+            data = sincronizar_assinatura_com_provedor(request.user)
         except AssinaturaErro as exc:
             return Response({"erro": exc.mensagem}, status=exc.status_code)
         return Response(data)

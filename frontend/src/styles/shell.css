@@ -658,6 +658,33 @@ html[data-theme="escuro"] {
   cursor: not-allowed;
 }
 
+.shell-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  border-radius: 10px;
+  padding: 0.65rem 1.1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+  color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.12);
+}
+
+.shell-btn-secondary:hover:not(:disabled) {
+  color: #ede9fe;
+  background: rgba(124, 58, 237, 0.22);
+  border-color: rgba(167, 139, 250, 0.7);
+}
+
+.shell-btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .shell-btn-ghost {
   border: 1px solid var(--sh-border);
   border-radius: 10px;

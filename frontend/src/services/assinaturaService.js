@@ -16,6 +16,10 @@ export function cancelarAssinatura() {
   return api.post("/api/assinatura/cancelar/");
 }
 
+export function sincronizarAssinatura() {
+  return api.post("/api/assinatura/sincronizar/");
+}
+
 export function listarPagamentos() {
   return api.get("/api/assinatura/pagamentos/");
 }

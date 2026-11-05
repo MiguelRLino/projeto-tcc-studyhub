@@ -1,13 +1,32 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, CreditCard } from "lucide-react";
+import { Crown, CreditCard, Sparkles } from "lucide-react";
 import { extrairMensagemErro } from "../../services/api";
 import {
   cancelarAssinatura,
   criarCheckoutPlus,
   listarPagamentos,
+  sincronizarAssinatura,
 } from "../../services/assinaturaService";
 import useAssinatura from "../../hooks/useAssinatura";
+import "../../styles/planos.css";
+
+const STATUS_ASSINATURA = {
+  FREE: { label: "Gratuito", tom: "neutro" },
+  PENDING: { label: "Pagamento pendente", tom: "aviso" },
+  ACTIVE: { label: "Ativo", tom: "ok" },
+  PAST_DUE: { label: "Pagamento em atraso", tom: "alerta" },
+  CANCELED: { label: "Cancelado", tom: "neutro" },
+  EXPIRED: { label: "Expirado", tom: "neutro" },
+};
+
+const STATUS_PAGAMENTO = {
+  PENDING: "Pendente",
+  PAID: "Pago",
+  FAILED: "Falhou",
+  REFUNDED: "Reembolsado",
+  DISPUTED: "Em disputa",
+};
 
 function formatarData(iso) {
   if (!iso) return "—";
@@ -23,6 +42,10 @@ function formatarValor(centavos) {
     style: "currency",
     currency: "BRL",
   });
+}
+
+function rotuloStatus(codigo) {
+  return STATUS_ASSINATURA[codigo] || { label: codigo || "—", tom: "neutro" };
 }
 
 export default function MinhaAssinatura({ onMensagem }) {
@@ -58,6 +81,19 @@ export default function MinhaAssinatura({ onMensagem }) {
     }
   }
 
+  async function handleConfirmarPagamento() {
+    setBusy(true);
+    try {
+      const { data } = await sincronizarAssinatura();
+      onMensagem?.(data?.mensagem || "Status atualizado.", false);
+      await atualizar();
+    } catch (e) {
+      onMensagem?.(extrairMensagemErro(e), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleCancelar() {
     if (
       !window.confirm(
@@ -78,57 +114,103 @@ export default function MinhaAssinatura({ onMensagem }) {
     }
   }
 
+  const statusInfo = rotuloStatus(assinatura.status);
+  const nomePlano = temPlus ? "StudyHub Plus" : "StudyHub Free";
+  const valorPlano = temPlus ? "R$ 29,90/mês" : "Grátis";
+
   return (
-    <section className="shell-perfil-card shell-assinatura-card">
-      <div className="shell-perfil-card-head">
-        <div className="shell-perfil-icon" aria-hidden>
-          <Crown size={20} />
+    <section className="shell-perfil-card sh-assinatura">
+      <div className="sh-assinatura-head">
+        <div className="sh-assinatura-icon" aria-hidden>
+          <Crown size={22} />
         </div>
-        <div>
+        <div className="sh-assinatura-titles">
           <h2>Minha Assinatura</h2>
           <p>Gerencie seu plano StudyHub</p>
         </div>
+        <span className={`sh-assinatura-badge sh-assinatura-badge--${statusInfo.tom}`}>
+          {statusInfo.label}
+        </span>
       </div>
 
       {carregando ? (
         <p className="shell-muted">Carregando…</p>
       ) : (
         <>
-          <dl className="shell-perfil-dl">
-            <div>
-              <dt>Plano atual</dt>
-              <dd>{temPlus ? "StudyHub Plus" : "StudyHub Free"}</dd>
+          <div className="sh-assinatura-grid">
+            <div className="sh-assinatura-item">
+              <span className="sh-assinatura-label">Plano atual</span>
+              <strong className="sh-assinatura-value">
+                {nomePlano}
+                {temPlus ? (
+                  <Sparkles size={14} className="sh-assinatura-spark" aria-hidden />
+                ) : null}
+              </strong>
             </div>
-            <div>
-              <dt>Valor</dt>
-              <dd>{temPlus ? "R$ 29,90/mês" : "Grátis"}</dd>
+            <div className="sh-assinatura-item">
+              <span className="sh-assinatura-label">Valor</span>
+              <strong className="sh-assinatura-value">{valorPlano}</strong>
             </div>
-            <div>
-              <dt>Status</dt>
-              <dd>{assinatura.status}</dd>
+            <div className="sh-assinatura-item">
+              <span className="sh-assinatura-label">Status</span>
+              <strong className="sh-assinatura-value">{statusInfo.label}</strong>
             </div>
-            {temPlus ? (
-              <div>
-                <dt>Próxima renovação / acesso até</dt>
-                <dd>
+            {temPlus || assinatura.periodo_fim ? (
+              <div className="sh-assinatura-item">
+                <span className="sh-assinatura-label">
+                  {temPlus && assinatura.status === "ACTIVE"
+                    ? "Próxima renovação"
+                    : "Acesso até"}
+                </span>
+                <strong className="sh-assinatura-value">
                   {formatarData(
                     assinatura.proxima_renovacao || assinatura.periodo_fim
                   )}
-                </dd>
+                </strong>
               </div>
             ) : null}
-          </dl>
+          </div>
 
-          <div className="shell-perfil-actions" style={{ gap: "0.5rem" }}>
+          {assinatura.status === "PENDING" ? (
+            <p className="sh-assinatura-hint">
+              Detectamos um checkout em andamento. Se você já concluiu o
+              pagamento na AbacatePay, clique em{" "}
+              <strong>Confirmar pagamento</strong> abaixo (em localhost o
+              webhook não chega automaticamente).
+            </p>
+          ) : null}
+
+          <div className="sh-assinatura-actions">
             {!temPlus ? (
-              <button
-                type="button"
-                className="shell-btn-primary"
-                onClick={handleAssinar}
-                disabled={busy}
-              >
-                Assinar StudyHub Plus
-              </button>
+              <>
+                {assinatura.status === "PENDING" ? (
+                  <button
+                    type="button"
+                    className="shell-btn-primary sh-assinatura-cta"
+                    onClick={handleConfirmarPagamento}
+                    disabled={busy}
+                  >
+                    {busy ? "Confirmando…" : "Confirmar pagamento"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={
+                    assinatura.status === "PENDING"
+                      ? "shell-btn-secondary"
+                      : "shell-btn-primary sh-assinatura-cta"
+                  }
+                  onClick={handleAssinar}
+                  disabled={busy}
+                >
+                  <Crown size={16} aria-hidden />
+                  {busy && assinatura.status !== "PENDING"
+                    ? "Abrindo checkout…"
+                    : assinatura.status === "PENDING"
+                      ? "Gerar novo checkout"
+                      : "Assinar StudyHub Plus"}
+                </button>
+              </>
             ) : (
               <>
                 <button
@@ -148,19 +230,39 @@ export default function MinhaAssinatura({ onMensagem }) {
                 </button>
               </>
             )}
+            {!temPlus ? (
+              <button
+                type="button"
+                className="sh-assinatura-link"
+                onClick={() => navigate("/planos")}
+              >
+                Comparar planos
+              </button>
+            ) : null}
           </div>
 
           {pagamentos.length > 0 ? (
-            <div style={{ marginTop: "1rem" }}>
-              <h3 style={{ fontSize: "0.95rem", marginBottom: "0.5rem" }}>
-                <CreditCard size={14} style={{ marginRight: 6 }} />
+            <div className="sh-assinatura-pagamentos">
+              <h3>
+                <CreditCard size={15} aria-hidden />
                 Histórico de pagamentos
               </h3>
-              <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+              <ul>
                 {pagamentos.slice(0, 8).map((p) => (
-                  <li key={p.id_pagamento} style={{ marginBottom: "0.35rem" }}>
-                    {formatarValor(p.valor_centavos)} · {p.status} ·{" "}
-                    {formatarData(p.data_confirmacao || p.data_cobranca)}
+                  <li key={p.id_pagamento}>
+                    <span className="sh-assinatura-pag-valor">
+                      {formatarValor(p.valor_centavos)}
+                    </span>
+                    <span
+                      className={`sh-assinatura-pag-status sh-assinatura-pag-status--${(
+                        p.status || ""
+                      ).toLowerCase()}`}
+                    >
+                      {STATUS_PAGAMENTO[p.status] || p.status}
+                    </span>
+                    <span className="sh-assinatura-pag-data">
+                      {formatarData(p.data_confirmacao || p.data_cobranca)}
+                    </span>
                   </li>
                 ))}
               </ul>

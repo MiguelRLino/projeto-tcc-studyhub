@@ -20,6 +20,11 @@ urlpatterns = [
         name="assinatura-cancelar",
     ),
     path(
+        "assinatura/sincronizar/",
+        views.SincronizarAssinaturaAPIView.as_view(),
+        name="assinatura-sincronizar",
+    ),
+    path(
         "assinatura/pagamentos/",
         views.MeusPagamentosAPIView.as_view(),
         name="assinatura-pagamentos",

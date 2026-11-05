@@ -149,6 +149,13 @@ class AbacatePayClient:
             "GET", "/subscriptions/get", params={"id": subscription_id}
         )
 
+    def obter_checkout_assinatura(self, checkout_id: str) -> dict:
+        return self._request(
+            "GET",
+            "/subscriptions/checkouts/get",
+            params={"id": checkout_id},
+        )
+
     def cancelar_assinatura(self, subscription_id: str) -> dict:
         return self._request(
             "POST",
