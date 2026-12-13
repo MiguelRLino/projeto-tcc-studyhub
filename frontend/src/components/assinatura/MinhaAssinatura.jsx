@@ -114,9 +114,16 @@ export default function MinhaAssinatura({ onMensagem }) {
     }
   }
 
-  const statusInfo = rotuloStatus(assinatura.status);
+  // Plus liberado pela administração, sem pagamento envolvido
+  const cortesia =
+    temPlus && assinatura.concessao_admin && assinatura.status !== "ACTIVE";
+  const statusInfo = cortesia
+    ? { label: "Cortesia", tom: "ok" }
+    : rotuloStatus(assinatura.status);
   const nomePlano = temPlus ? "StudyHub Plus" : "StudyHub Free";
-  const valorPlano = temPlus ? "R$ 29,90/mês" : "Grátis";
+  let valorPlano = "Grátis";
+  if (cortesia) valorPlano = "Sem cobrança";
+  else if (temPlus) valorPlano = "R$ 29,90/mês";
 
   return (
     <section className="shell-perfil-card sh-assinatura">
@@ -155,7 +162,7 @@ export default function MinhaAssinatura({ onMensagem }) {
               <span className="sh-assinatura-label">Status</span>
               <strong className="sh-assinatura-value">{statusInfo.label}</strong>
             </div>
-            {temPlus || assinatura.periodo_fim ? (
+            {(temPlus && !cortesia) || assinatura.periodo_fim ? (
               <div className="sh-assinatura-item">
                 <span className="sh-assinatura-label">
                   {temPlus && assinatura.status === "ACTIVE"
@@ -220,14 +227,16 @@ export default function MinhaAssinatura({ onMensagem }) {
                 >
                   Gerenciar assinatura
                 </button>
-                <button
-                  type="button"
-                  className="shell-btn-danger-outline"
-                  onClick={handleCancelar}
-                  disabled={busy}
-                >
-                  Cancelar assinatura
-                </button>
+                {!cortesia ? (
+                  <button
+                    type="button"
+                    className="shell-btn-danger-outline"
+                    onClick={handleCancelar}
+                    disabled={busy}
+                  >
+                    Cancelar assinatura
+                  </button>
+                ) : null}
               </>
             )}
             {!temPlus ? (

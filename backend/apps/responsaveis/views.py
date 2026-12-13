@@ -35,11 +35,15 @@ from apps.responsaveis.services import (
 )
 
 
+# O scope próprio separa estes contadores dos limites globais ("anon"/"user").
+# Sem ele, qualquer requisição do usuário contaria como um convite.
 class ConviteThrottle(AnonRateThrottle):
+    scope = "convite_publico"
     rate = "20/hour"
 
 
 class ConviteUserThrottle(UserRateThrottle):
+    scope = "convite_aluno"
     rate = "30/hour"
 
 

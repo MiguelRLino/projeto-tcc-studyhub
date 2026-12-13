@@ -67,6 +67,31 @@ class ResponsaveisFluxoTests(TestCase):
             ).exists()
         )
 
+    def test_navegar_no_site_nao_consome_limite_de_convites(self):
+        self.auth_aluno()
+        for _ in range(35):
+            self.client.get("/api/disciplinas/")
+        resp = self.client.post(
+            "/api/responsaveis/convidar/",
+            {"nome": "Maria Mãe", "email": "maria@teste.com", "parentesco": "MAE"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+
+    def test_visitas_publicas_nao_consomem_limite_de_validar_convite(self):
+        for _ in range(25):
+            self.client.get("/api/planos/")
+        resp = self.client.get("/api/responsaveis/convites/validar/inexistente/")
+        self.assertNotEqual(resp.status_code, 429)
+
+    def test_limite_de_convites_continua_valendo(self):
+        self.auth_aluno()
+        for _ in range(30):
+            resp = self.client.post("/api/responsaveis/convidar/", {}, format="json")
+            self.assertEqual(resp.status_code, 400)
+        resp = self.client.post("/api/responsaveis/convidar/", {}, format="json")
+        self.assertEqual(resp.status_code, 429)
+
     def test_responsavel_nao_cadastra_publicamente(self):
         resp = self.client.post(
             "/api/alunos/cadastro/",
