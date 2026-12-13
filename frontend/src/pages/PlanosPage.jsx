@@ -131,10 +131,12 @@ export default function PlanosPage() {
         </article>
 
         <article className="planos-card planos-card-plus">
-          <div className="planos-badge">
-            <Crown size={14} /> Recomendado
+          <div className="planos-card-head">
+            <h2>StudyHub Plus</h2>
+            <span className="planos-badge">
+              <Crown size={14} /> Recomendado
+            </span>
           </div>
-          <h2>StudyHub Plus</h2>
           <p className="planos-preco">
             R$ 29,90
             <span>/mês</span>

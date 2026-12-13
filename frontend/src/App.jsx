@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 import RotaAluno from "./components/RotaAluno";
 import RotaPrivada from "./components/RotaPrivada";
+import RotaRecursoPlus from "./components/RotaRecursoPlus";
 import RotaResponsavel from "./components/RotaResponsavel";
 import Cadastro from "./pages/Cadastro";
 import DashboardHome from "./pages/DashboardHome";
@@ -52,15 +53,19 @@ export default function App() {
                 <Route path="/sessoes" element={<SessoesEstudoPage />} />
                 <Route path="/calendario" element={<CalendarioPage />} />
                 <Route path="/relatorios" element={<RelatoriosPage />} />
-                <Route path="/cadernos" element={<CadernosLayout />}>
-                  <Route index element={<CadernosWelcome />} />
-                  <Route path=":cadernoId" element={<CadernoHubPage />} />
-                  <Route
-                    path=":cadernoId/paginas/:paginaId"
-                    element={<EditorPage />}
-                  />
+                <Route element={<RotaRecursoPlus recurso="caderno_digital" />}>
+                  <Route path="/cadernos" element={<CadernosLayout />}>
+                    <Route index element={<CadernosWelcome />} />
+                    <Route path=":cadernoId" element={<CadernoHubPage />} />
+                    <Route
+                      path=":cadernoId/paginas/:paginaId"
+                      element={<EditorPage />}
+                    />
+                  </Route>
                 </Route>
-                <Route path="/assistente" element={<AssistenteIAPage />} />
+                <Route element={<RotaRecursoPlus recurso="assistente_ia" />}>
+                  <Route path="/assistente" element={<AssistenteIAPage />} />
+                </Route>
                 <Route path="/planos" element={<PlanosPage />} />
                 <Route path="/upgrade" element={<UpgradePlusPage />} />
                 <Route path="/perfil" element={<PerfilPage />} />

@@ -15,6 +15,12 @@ export default function UpgradePlusPage() {
   const recurso = params.get("recurso") || "";
   const nome = LABELS[recurso] || "Este recurso";
 
+  function handleVoltar() {
+    // Quem abriu pelo endereço não tem página anterior dentro do site.
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/dashboard");
+  }
+
   return (
     <div className="planos-page planos-upgrade">
       <div className="planos-upgrade-card">
@@ -42,7 +48,7 @@ export default function UpgradePlusPage() {
         <button
           type="button"
           className="planos-linkish"
-          onClick={() => navigate(-1)}
+          onClick={handleVoltar}
         >
           Voltar
         </button>

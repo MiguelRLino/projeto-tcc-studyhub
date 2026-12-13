@@ -67,6 +67,10 @@ export function extrairMensagemErro(error) {
   const data = error.response?.data;
   if (!data) return error.message || "Erro de conexão. Tente novamente.";
   if (typeof data.erro === "string") return data.erro;
+  // Erros com código (ex.: PLAN_UPGRADE_REQUIRED) já trazem a frase pronta.
+  if (data.erros?.code && typeof data.erros.message === "string") {
+    return data.erros.message;
+  }
   if (data.erros) {
     const partes = [];
     for (const [campo, msgs] of Object.entries(data.erros)) {

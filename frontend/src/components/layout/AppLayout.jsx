@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -11,9 +12,11 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  Menu,
   Sparkles,
   User,
   Users,
+  X,
 } from "lucide-react";
 import {
   ehResponsavel,
@@ -54,6 +57,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const responsavel = ehResponsavel();
   const { temRecurso } = useAssinatura();
+  const [menuAberto, setMenuAberto] = useState(false);
 
   function handleSair() {
     limparSessao();
@@ -66,7 +70,7 @@ export default function AppLayout() {
 
   return (
     <div className="shell-root">
-      <aside className="shell-sidebar">
+      <aside className={`shell-sidebar${menuAberto ? " is-open" : ""}`}>
         <div className="shell-brand">
           <div className="shell-brand-icon" aria-hidden>
             <GraduationCap size={22} strokeWidth={2} />
@@ -77,9 +81,23 @@ export default function AppLayout() {
               {responsavel ? "Acompanhamento familiar" : "Organize seus estudos"}
             </span>
           </div>
+          <button
+            type="button"
+            className="shell-menu-btn"
+            aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={menuAberto}
+            aria-controls="shell-menu"
+            onClick={() => setMenuAberto((aberto) => !aberto)}
+          >
+            {menuAberto ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
 
-        <nav className="shell-nav">
+        <nav
+          id="shell-menu"
+          className="shell-nav"
+          onClick={() => setMenuAberto(false)}
+        >
           {responsavel ? (
             <>
               <NavItem
