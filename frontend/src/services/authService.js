@@ -11,6 +11,10 @@ export function salvarSessao(access, usuario, tipo = TIPO_ALUNO) {
   localStorage.setItem(TIPO_KEY, tipo || TIPO_ALUNO);
 }
 
+export function atualizarToken(access) {
+  if (access) localStorage.setItem(TOKEN_KEY, access);
+}
+
 export function limparSessao() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

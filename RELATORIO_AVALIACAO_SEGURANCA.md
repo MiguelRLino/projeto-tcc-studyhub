@@ -58,7 +58,7 @@ O StudyHub apresenta uma **base de segurança sólida para um projeto acadêmico
 | S-08 | **Baixa** | `config/urls.py` | Servir `/media/` em DEBUG — uploads acessíveis por URL | Em produção usar storage privado ou URLs assinadas |
 | S-09 | **Baixa** | `JWTAuthentication` | Token inválido/expirado retorna anônimo (silencioso) em vez de 401 | Comportamento aceitável para rotas públicas; documentar para o frontend |
 | S-10 | **Informativa** | `telegram/models.py` | Constraint unique evita notificações duplicadas | Boa prática anti-abuso/spam |
-| S-11 | **Informativa** | `recuperacao_senha_service.py` | Token de reset com propósito (`password_reset`) e expiração | Implementação correta de fluxo de recuperação |
+| S-11 | **Alta** *(revisado em 05/11/2026)* | `recuperacao_senha_service.py` / `authentication.py` | Token de reset tinha propósito e expiração, mas era aceito como token de login e podia ser reutilizado até expirar | **Corrigido** — ver seção "Atualização" |
 
 ---
 
@@ -117,6 +117,25 @@ O StudyHub apresenta uma **base de segurança sólida para um projeto acadêmico
 ## Conclusão
 
 O StudyHub demonstra **consciência de segurança adequada para um TCC**, com autenticação bem estruturada, hash de senhas, isolamento multi-usuário e integrações externas tratadas no backend. Para ambiente **acadêmico e demonstração**, o nível é **satisfatório**. Para **produção pública**, aplicar as recomendações S-01 a S-06 antes do deploy.
+
+---
+
+## Atualização — 05/11/2026 (correções aplicadas)
+
+Uma revisão posterior, com testes executados contra o código, encontrou falhas que a análise original não havia detectado. Todas foram corrigidas e cobertas por testes automatizados.
+
+| ID | Severidade | Problema | Correção |
+|----|------------|----------|----------|
+| S-12 | **Alta** | Token de recuperação de senha era aceito como token de acesso (sem claim `tipo`, o autenticador assumia ALUNO) | `decodificar_token` recusa tokens com `purpose` e exige `tipo` válido |
+| S-13 | **Alta** | Link de recuperação reutilizável durante toda a validade; tokens de login continuavam válidos após troca/redefinição de senha | Tokens carregam a impressão HMAC do hash da senha (`sv`); ao mudar a senha, todos os tokens anteriores são invalidados. A troca de senha devolve um token novo para a sessão atual |
+| S-14 | **Alta** | Sem limite de tentativas no login (força bruta): `DEFAULT_THROTTLE_RATES` estava definido, mas sem `DEFAULT_THROTTLE_CLASSES` | Limites por IP + e-mail no login (10/min), cadastro, recuperação e redefinição (`apps/alunos/throttles.py`), configuráveis pelo `.env`; limites globais anon/user ativados |
+| S-15 | **Média** | Exclusão de conta falhava (erro 500) quando o aluno tinha responsável, convite, sessão planejada ou notificação do Telegram, podendo apagar dados parcialmente | Exclusão completa, na ordem correta e dentro de `transaction.atomic()`; imagens do caderno removidas do disco após a confirmação |
+| S-16 | **Média** | `DEBUG` era `True` por padrão; sem `.env`, o webhook de pagamento aceitava requisições sem secret | `DEBUG` passa a ser `False` por padrão e `DJANGO_SECRET_KEY` é obrigatória fora do modo de desenvolvimento (corrige S-02 no código) |
+| S-17 | **Baixa** | Falha no webhook gravava status ERROR dentro da transação que era desfeita (o registro do erro se perdia) | Processamento em transação própria; o status ERROR é salvo fora dela |
+| S-18 | **Baixa** | Token ausente/expirado respondia 403 (igual a "plano insuficiente"), e o frontend não tratava sessão expirada | API responde 401 (corrige S-09); o frontend limpa a sessão e volta ao login ao receber 401 |
+| S-19 | **Baixa** | Páginas/cadernos inexistentes ou de outro aluno geravam erro 500 | Respostas 404 (`get_object_or_404`) |
+
+**Testes:** a suíte passou de 102 testes (39 falhando, pois os testes não haviam sido atualizados após a criação do plano Plus) para **110 testes, todos passando**, incluindo testes de regressão para S-12 a S-17.
 
 ---
 

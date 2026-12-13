@@ -10,6 +10,7 @@ from apps.alunos.services.auth_service import criar_token_acesso
 from apps.assistente_ia.models import ConversaIA
 from apps.assistente_ia.services import LIMITE_PERGUNTAS_POR_HORA
 from apps.sistema_estudos.models import LogAtividade
+from apps.assinaturas.testing import conceder_plus
 
 
 class AssistenteIAPITestCase(APITestCase):
@@ -25,6 +26,7 @@ class AssistenteIAPITestCase(APITestCase):
             email="ia-b@test.com",
             senha=make_password("senha123"),
         )
+        conceder_plus(self.aluno_a, self.aluno_b)
         self.auth_a = {"HTTP_AUTHORIZATION": f"Bearer {criar_token_acesso(self.aluno_a.pk)}"}
         self.auth_b = {"HTTP_AUTHORIZATION": f"Bearer {criar_token_acesso(self.aluno_b.pk)}"}
 

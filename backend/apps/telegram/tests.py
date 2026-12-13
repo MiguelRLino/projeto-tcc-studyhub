@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta
 from unittest.mock import patch
 
+from django.core.cache import cache
 from django.contrib.auth.hashers import make_password
 from django.test import override_settings
 from django.utils import timezone
@@ -21,6 +22,7 @@ from apps.telegram.conexao_service import (
 from apps.telegram.models import CodigoConexaoTelegram, ConfiguracaoTelegram, NotificacaoTelegram
 from apps.telegram.notificacao_service import verificar_e_enviar_notificacoes
 from apps.telegram.services import TelegramService, TelegramServiceError
+from apps.assinaturas.testing import conceder_plus
 
 
 @override_settings(
@@ -29,6 +31,7 @@ from apps.telegram.services import TelegramService, TelegramServiceError
 )
 class TelegramTestCase(APITestCase):
     def setUp(self):
+        cache.clear()
         self.aluno_a = Aluno.objects.create(
             nome="Aluno A",
             email="tg-a@test.com",
@@ -39,6 +42,7 @@ class TelegramTestCase(APITestCase):
             email="tg-b@test.com",
             senha=make_password("senha123"),
         )
+        conceder_plus(self.aluno_a, self.aluno_b)
         self.auth_a = {"HTTP_AUTHORIZATION": f"Bearer {criar_token_acesso(self.aluno_a.pk)}"}
         self.auth_b = {"HTTP_AUTHORIZATION": f"Bearer {criar_token_acesso(self.aluno_b.pk)}"}
         self.disc_a = Disciplina.objects.create(aluno=self.aluno_a, nome="Banco de Dados")

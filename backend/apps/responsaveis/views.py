@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.alunos.models import Aluno
 from apps.alunos.services.auth_service import TIPO_RESPONSAVEL, criar_token_acesso
+from apps.alunos.throttles import LoginThrottle
 from apps.responsaveis.dashboard_service import (
     listar_disciplinas,
     listar_sessoes,
@@ -277,6 +278,7 @@ class ResponsavelLoginAPIView(APIView):
     """Login dedicado (opcional). O login unificado em /api/alunos/login/ também cobre."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [LoginThrottle]
 
     def post(self, request):
         email = (request.data.get("email") or "").strip()

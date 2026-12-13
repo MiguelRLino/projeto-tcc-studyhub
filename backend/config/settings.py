@@ -10,9 +10,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Sempre carrega variáveis do arquivo na pasta do backend (não depende do cwd).
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-dev-only-change-in-production")
+# Padrão seguro: sem .env o servidor sobe com DEBUG=False.
+# Em desenvolvimento, defina DJANGO_DEBUG=True no backend/.env.
+DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 
-DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+
+        raise ImproperlyConfigured(
+            "Defina DJANGO_SECRET_KEY no backend/.env (obrigatório com DEBUG=False)."
+        )
+    SECRET_KEY = "django-insecure-dev-only-change-in-production"
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -134,7 +144,15 @@ ABACATEPAY_PLUS_PRODUCT_ID = os.getenv("ABACATEPAY_PLUS_PRODUCT_ID", "").strip()
 ABACATEPAY_METHODS = os.getenv("ABACATEPAY_METHODS", "CARD").strip()
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").strip().rstrip("/")
 
-# Cache — limite de uso do Assistente IA
+# Limites das rotas de login/cadastro/recuperação (ver apps/alunos/throttles.py)
+AUTH_THROTTLE_RATES = {
+    "login": os.getenv("THROTTLE_LOGIN", "10/min"),
+    "cadastro": os.getenv("THROTTLE_CADASTRO", "20/hour"),
+    "recuperar_senha": os.getenv("THROTTLE_RECUPERAR_SENHA", "5/hour"),
+    "redefinir_senha": os.getenv("THROTTLE_REDEFINIR_SENHA", "20/hour"),
+}
+
+# Cache — limite de uso do Assistente IA e contadores de tentativas
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -178,9 +196,13 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "100/hour",
-        "user": "1000/hour",
+        "anon": os.getenv("THROTTLE_ANON", "300/hour"),
+        "user": os.getenv("THROTTLE_USER", "5000/hour"),
     },
     "EXCEPTION_HANDLER": "apps.alunos.exceptions.custom_exception_handler",
 }

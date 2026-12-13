@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.contrib.auth.hashers import make_password
 from django.urls import reverse
 from rest_framework import status
@@ -7,10 +8,12 @@ from apps.alunos.models import Aluno
 from apps.alunos.services.auth_service import criar_token_acesso
 from apps.cadernos.models import Caderno, PaginaCaderno
 from apps.sistema_estudos.models import LogAtividade
+from apps.assinaturas.testing import conceder_plus
 
 
 class CadernosAPITestCase(APITestCase):
     def setUp(self):
+        cache.clear()
         self.aluno_a = Aluno.objects.create(
             nome="Aluno A",
             email="a@test.com",
@@ -21,6 +24,7 @@ class CadernosAPITestCase(APITestCase):
             email="b@test.com",
             senha=make_password("senha123"),
         )
+        conceder_plus(self.aluno_a, self.aluno_b)
         self.token_a = criar_token_acesso(self.aluno_a.pk)
         self.token_b = criar_token_acesso(self.aluno_b.pk)
         self.auth_a = {"HTTP_AUTHORIZATION": f"Bearer {self.token_a}"}

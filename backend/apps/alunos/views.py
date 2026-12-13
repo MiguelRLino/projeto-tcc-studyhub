@@ -9,6 +9,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.alunos.models import Aluno
+from apps.alunos.throttles import (
+    CadastroThrottle,
+    LoginThrottle,
+    RecuperarSenhaThrottle,
+    RedefinirSenhaThrottle,
+)
 from apps.responsaveis.permissions import IsAluno
 from apps.alunos.serializers import (
     AlunoAlterarSenhaSerializer,
@@ -32,6 +38,7 @@ from apps.alunos.services.recuperacao_senha_service import (
 
 class AlunoCadastroView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [CadastroThrottle]
 
     def post(self, request):
         from apps.responsaveis.models import Responsavel
@@ -67,6 +74,7 @@ class AlunoLoginView(APIView):
     """Login unificado: tenta Aluno e, se não achar, Responsável."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [LoginThrottle]
 
     def post(self, request):
         from apps.alunos.services.auth_service import TIPO_RESPONSAVEL
@@ -133,6 +141,7 @@ class AlunoGoogleLoginView(APIView):
     """Login opcional com Google (cria conta na primeira vez se o e-mail ainda não existir)."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [LoginThrottle]
 
     def post(self, request):
         if not getattr(settings, "GOOGLE_OAUTH_CLIENT_ID", ""):
@@ -248,6 +257,7 @@ class AlunoRecuperarSenhaSolicitarView(APIView):
     """Envia e-mail com link para redefinir senha (se o e-mail existir)."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [RecuperarSenhaThrottle]
 
     def post(self, request):
         serializer = AlunoRecuperarSenhaSolicitarSerializer(data=request.data)
@@ -296,21 +306,16 @@ class AlunoRecuperarSenhaSolicitarView(APIView):
 
 class AlunoRecuperarSenhaConfirmarView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [RedefinirSenhaThrottle]
 
     def post(self, request):
         serializer = AlunoRecuperarSenhaConfirmarSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        id_aluno = validar_token_recuperacao(serializer.validated_data["token"])
-        if not id_aluno:
+        aluno = validar_token_recuperacao(serializer.validated_data["token"])
+        if aluno is None:
+            # Inválido, expirado ou já utilizado (a senha mudou desde a emissão)
             return Response(
                 {"erro": "Link inválido ou expirado. Solicite uma nova recuperação de senha."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        try:
-            aluno = Aluno.objects.get(pk=id_aluno)
-        except Aluno.DoesNotExist:
-            return Response(
-                {"erro": "Conta não encontrada."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         aluno.senha = make_password(serializer.validated_data["senha_nova"])
@@ -332,7 +337,11 @@ class AlunoAlterarSenhaView(APIView):
         aluno = request.user
         aluno.senha = make_password(serializer.validated_data["senha_nova"])
         aluno.save(update_fields=["senha"])
+        # Sessões antigas deixam de valer; devolve um token novo para esta sessão.
         return Response(
-            {"mensagem": "Senha alterada com sucesso."},
+            {
+                "mensagem": "Senha alterada com sucesso.",
+                "access": criar_token_acesso(aluno.id_aluno),
+            },
             status=status.HTTP_200_OK,
         )

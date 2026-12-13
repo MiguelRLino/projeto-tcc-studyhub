@@ -1,4 +1,5 @@
 import axios from "axios";
+import { limparSessao } from "./authService";
 
 const baseURL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -35,6 +36,29 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+/**
+ * Sessão expirada ou token invalidado (ex.: senha trocada em outro dispositivo):
+ * o backend responde 401 → limpa a sessão local e volta para o login.
+ */
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const config = error.config || {};
+    const enviouToken = Boolean(config.headers?.Authorization);
+    if (
+      error.response?.status === 401 &&
+      enviouToken &&
+      !requisicaoPublicaSemAuth(config)
+    ) {
+      limparSessao();
+      if (window.location.pathname !== "/login") {
+        window.location.assign("/login");
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 /**
  * Extrai mensagem legível de erro do backend (DRF / nosso handler).

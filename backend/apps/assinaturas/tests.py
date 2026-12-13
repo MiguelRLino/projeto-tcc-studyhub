@@ -300,3 +300,17 @@ class AssinaturasTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["plano"], "FREE")
         self.assertFalse(resp.data["tem_plus"])
+
+
+class WebhookErroPersisteTests(TestCase):
+    def test_evento_com_falha_fica_registrado_como_erro(self):
+        payload = {
+            "id": "evt_sem_assinatura",
+            "event": "subscription.completed",
+            "data": {"subscription": {"id": "subs_inexistente"}},
+        }
+        with self.assertRaises(ValueError):
+            processar_evento(payload)
+        evento = EventoWebhook.objects.get(id_externo="evt_sem_assinatura")
+        self.assertEqual(evento.status, StatusWebhook.ERROR)
+        self.assertIn("não encontrada", evento.erro_resumo)

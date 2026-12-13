@@ -2,17 +2,24 @@
 
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Min, Sum
 from django.utils import timezone
 
 from apps.assistente_ia.models import ConversaIA
-from apps.telegram.models import ConfiguracaoTelegram, NotificacaoTelegram
+from apps.telegram.models import (
+    CodigoConexaoTelegram,
+    ConfiguracaoTelegram,
+    NotificacaoTelegram,
+)
 from apps.cadernos.models import Caderno, ImagemCaderno, PaginaCaderno
+from apps.responsaveis.models import ConviteResponsavel, ResponsavelAluno
 from apps.sistema_estudos.models import (
     Disciplina,
     LogAtividade,
     Relatorio,
     SessaoEstudo,
+    SessaoPlanejada,
     Sugestao,
     Tarefa,
 )
@@ -69,35 +76,62 @@ def _dias_sequencia(aluno, hoje):
 
 
 def excluir_aluno_e_dados(aluno):
-    """Remove dados vinculados (FK PROTECT) e depois o aluno."""
-    disciplina_ids = list(
-        Disciplina.objects.filter(aluno=aluno).values_list("id_disciplina", flat=True)
-    )
-    if disciplina_ids:
-        Tarefa.objects.filter(disciplina_id__in=disciplina_ids).delete()
-        SessaoEstudo.objects.filter(disciplina_id__in=disciplina_ids).delete()
-    caderno_ids = list(
-        Caderno.objects.filter(aluno=aluno).values_list("id_caderno", flat=True)
-    )
-    if caderno_ids:
-        pagina_ids = list(
-            PaginaCaderno.objects.filter(caderno_id__in=caderno_ids).values_list(
-                "id_pagina", flat=True
-            )
-        )
-        if pagina_ids:
-            ImagemCaderno.objects.filter(pagina_id__in=pagina_ids).delete()
-        PaginaCaderno.objects.filter(caderno_id__in=caderno_ids).delete()
-    Caderno.objects.filter(aluno=aluno).delete()
-    ConversaIA.objects.filter(aluno=aluno).delete()
-    NotificacaoTelegram.objects.filter(aluno=aluno).delete()
-    ConfiguracaoTelegram.objects.filter(aluno=aluno).delete()
-    SessaoEstudo.objects.filter(aluno=aluno).delete()
-    Disciplina.objects.filter(aluno=aluno).delete()
-    Relatorio.objects.filter(aluno=aluno).delete()
-    Sugestao.objects.filter(aluno=aluno).delete()
-    LogAtividade.objects.filter(aluno=aluno).delete()
-    aluno.delete()
+    """
+    Remove todos os dados vinculados ao aluno (FKs com PROTECT) e depois o aluno.
+
+    Tudo acontece numa única transação: se algo falhar, nada é apagado.
+    A ordem importa — primeiro quem aponta para outros registros
+    (notificações → tarefas, sessões planejadas → disciplinas etc.).
+    A assinatura e os pagamentos saem por CASCADE junto com o aluno.
+    Responsáveis continuam existindo (podem acompanhar outros alunos);
+    apenas o vínculo e os convites deste aluno são removidos.
+    """
+    caminhos_imagens = []
+
+    with transaction.atomic():
+        # Telegram (NotificacaoTelegram referencia Tarefa → vem antes das tarefas)
+        NotificacaoTelegram.objects.filter(aluno=aluno).delete()
+        CodigoConexaoTelegram.objects.filter(aluno=aluno).delete()
+        ConfiguracaoTelegram.objects.filter(aluno=aluno).delete()
+
+        # Responsáveis
+        ResponsavelAluno.objects.filter(aluno=aluno).delete()
+        ConviteResponsavel.objects.filter(aluno=aluno).delete()
+
+        # Cadernos (imagens → páginas → cadernos)
+        imagens = ImagemCaderno.objects.filter(pagina__caderno__aluno=aluno)
+        caminhos_imagens = [img.arquivo.name for img in imagens if img.arquivo]
+        imagens.delete()
+        PaginaCaderno.objects.filter(caderno__aluno=aluno).delete()
+        Caderno.objects.filter(aluno=aluno).delete()
+
+        # Sistema de estudos (filhos de Disciplina antes da Disciplina)
+        SessaoPlanejada.objects.filter(aluno=aluno).delete()
+        SessaoPlanejada.objects.filter(disciplina__aluno=aluno).delete()
+        Tarefa.objects.filter(disciplina__aluno=aluno).delete()
+        SessaoEstudo.objects.filter(aluno=aluno).delete()
+        SessaoEstudo.objects.filter(disciplina__aluno=aluno).delete()
+        Disciplina.objects.filter(aluno=aluno).delete()
+
+        ConversaIA.objects.filter(aluno=aluno).delete()
+        Relatorio.objects.filter(aluno=aluno).delete()
+        Sugestao.objects.filter(aluno=aluno).delete()
+        LogAtividade.objects.filter(aluno=aluno).delete()
+
+        aluno.delete()
+
+        # Arquivos físicos só são apagados se o banco confirmar a exclusão
+        transaction.on_commit(lambda: _apagar_arquivos(caminhos_imagens))
+
+
+def _apagar_arquivos(caminhos):
+    from django.core.files.storage import default_storage
+
+    for caminho in caminhos:
+        try:
+            default_storage.delete(caminho)
+        except OSError:
+            pass
 
 
 def montar_perfil_completo(aluno):

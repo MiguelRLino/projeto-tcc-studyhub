@@ -31,7 +31,8 @@ EVENTOS_ASSINATURA = {
 def validar_webhook_secret(query_secret: str | None) -> bool:
     esperado = getattr(settings, "ABACATEPAY_WEBHOOK_SECRET", "").strip()
     if not esperado:
-        # Em desenvolvimento sem secret configurado, rejeita em produção
+        # Sem secret configurado o webhook só é aceito em DEBUG (desenvolvimento local).
+        # Em produção (DEBUG=False) é sempre rejeitado.
         return bool(settings.DEBUG)
     if not query_secret:
         return False
@@ -84,8 +85,15 @@ def _localizar_assinatura(data: dict) -> Assinatura | None:
     return None
 
 
-@transaction.atomic
 def processar_evento(payload: dict) -> EventoWebhook:
+    """
+    Registra e processa um evento do webhook de forma idempotente.
+
+    O processamento roda numa transação própria. Se falhar, as alterações
+    da assinatura são desfeitas, mas o evento fica salvo com status ERROR
+    (fora da transação desfeita) e a exceção sobe para a view responder 500
+    — assim a AbacatePay tenta de novo.
+    """
     evento_id = str(payload.get("id") or "")
     tipo = str(payload.get("event") or "")
     if not evento_id or not tipo:
@@ -112,41 +120,12 @@ def processar_evento(payload: dict) -> EventoWebhook:
         return evento
 
     try:
-        data = payload.get("data") or {}
-        assinatura = _localizar_assinatura(data)
-        if not assinatura:
-            raise ValueError("Assinatura local não encontrada para o evento.")
-
-        sub = data.get("subscription") or {}
-        payment = data.get("payment")
-        customer = data.get("customer") or {}
-        metodo = ""
-        payer = data.get("payerInformation") or {}
-        if isinstance(payer, dict):
-            metodo = payer.get("method") or ""
-
-        if tipo == "subscription.completed":
-            ativar_plus_pago(
-                assinatura,
-                subscription_id=sub.get("id") or "",
-                customer_id=customer.get("id") or "",
-                payment=payment,
-                metodo=metodo,
-            )
-        elif tipo == "subscription.renewed":
-            if sub.get("id"):
-                assinatura.abacate_subscription_id = sub["id"]
-                assinatura.save(update_fields=["abacate_subscription_id", "data_atualizacao"])
-            renovar_plus(assinatura, payment=payment, metodo=metodo)
-        elif tipo == "subscription.payment_failed":
-            marcar_falha_pagamento(assinatura)
-        elif tipo == "subscription.cancelled":
-            cancelar_assinatura_local(assinatura)
-
-        evento.status = StatusWebhook.PROCESSED
-        evento.data_processamento = timezone.now()
-        evento.erro_resumo = ""
-        evento.save(update_fields=["status", "data_processamento", "erro_resumo"])
+        with transaction.atomic():
+            _aplicar_evento(tipo, payload.get("data") or {})
+            evento.status = StatusWebhook.PROCESSED
+            evento.data_processamento = timezone.now()
+            evento.erro_resumo = ""
+            evento.save(update_fields=["status", "data_processamento", "erro_resumo"])
     except Exception as exc:
         logger.exception("Erro ao processar webhook %s", evento_id)
         evento.status = StatusWebhook.ERROR
@@ -156,3 +135,35 @@ def processar_evento(payload: dict) -> EventoWebhook:
         raise
 
     return evento
+
+
+def _aplicar_evento(tipo: str, data: dict) -> None:
+    assinatura = _localizar_assinatura(data)
+    if not assinatura:
+        raise ValueError("Assinatura local não encontrada para o evento.")
+
+    sub = data.get("subscription") or {}
+    payment = data.get("payment")
+    customer = data.get("customer") or {}
+    metodo = ""
+    payer = data.get("payerInformation") or {}
+    if isinstance(payer, dict):
+        metodo = payer.get("method") or ""
+
+    if tipo == "subscription.completed":
+        ativar_plus_pago(
+            assinatura,
+            subscription_id=sub.get("id") or "",
+            customer_id=customer.get("id") or "",
+            payment=payment,
+            metodo=metodo,
+        )
+    elif tipo == "subscription.renewed":
+        if sub.get("id"):
+            assinatura.abacate_subscription_id = sub["id"]
+            assinatura.save(update_fields=["abacate_subscription_id", "data_atualizacao"])
+        renovar_plus(assinatura, payment=payment, metodo=metodo)
+    elif tipo == "subscription.payment_failed":
+        marcar_falha_pagamento(assinatura)
+    elif tipo == "subscription.cancelled":
+        cancelar_assinatura_local(assinatura)

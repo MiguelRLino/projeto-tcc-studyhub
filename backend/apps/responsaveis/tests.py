@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.hashers import make_password
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -21,6 +22,7 @@ from apps.responsaveis.services import (
     gerar_token_convite,
 )
 from apps.sistema_estudos.models import Disciplina, Tarefa
+from apps.assinaturas.testing import conceder_plus
 
 
 @override_settings(
@@ -30,12 +32,15 @@ from apps.sistema_estudos.models import Disciplina, Tarefa
 )
 class ResponsaveisFluxoTests(TestCase):
     def setUp(self):
+        # Limites de tentativas ficam no cache; limpa para isolar cada teste
+        cache.clear()
         self.client = APIClient()
         self.aluno = Aluno.objects.create(
             nome="João Aluno",
             email="joao@teste.com",
             senha=make_password("senha12345"),
         )
+        conceder_plus(self.aluno)
         self.token_aluno = criar_token_acesso(self.aluno.id_aluno)
 
     def auth_aluno(self):
@@ -68,7 +73,7 @@ class ResponsaveisFluxoTests(TestCase):
             {
                 "nome": "Fake",
                 "email": "fake@teste.com",
-                "senha": "senha12345",
+                "senha": "Senha@12345",
             },
             format="json",
         )

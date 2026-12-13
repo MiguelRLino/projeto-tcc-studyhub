@@ -138,12 +138,6 @@ add_para(
     '"estudantes universitários", "aplicativo", "tecnologia educacional", '
     '"self-regulated learning", "time management" e "mobile learning diaries".'
 )
-add_para(
-    'Observação: a pasta "Material de Apoio" (Unidade 1 – Aula 4) não estava disponível '
-    "localmente no momento da elaboração deste arquivo. Caso o material institucional indique "
-    "plataformas adicionais específicas do UniSALESIANO, recomenda-se complementar este "
-    "levantamento com busca também nessas bases."
-)
 
 add_heading_custom("3 FONTES SELECIONADAS")
 add_para(

@@ -9,15 +9,28 @@ from django.conf import settings
 from django.core.mail import send_mail
 
 from apps.alunos.models import Aluno
+from apps.alunos.services.auth_service import (
+    CLAIM_SENHA,
+    impressao_confere,
+    impressao_senha,
+)
 
 RESET_EXPIRATION_HOURS = int(getattr(settings, "PASSWORD_RESET_HOURS", "1"))
 
 
 def criar_token_recuperacao(id_aluno: int) -> str:
+    """
+    Token de redefinição de senha. Carrega a impressão da senha atual (`sv`):
+    depois que a senha é trocada, o mesmo link deixa de funcionar (uso único).
+    """
+    senha_hash = (
+        Aluno.objects.filter(pk=id_aluno).values_list("senha", flat=True).first() or ""
+    )
     exp = datetime.now(timezone.utc) + timedelta(hours=RESET_EXPIRATION_HOURS)
     payload = {
         "id_aluno": id_aluno,
         "purpose": "password_reset",
+        CLAIM_SENHA: impressao_senha(senha_hash),
         "exp": exp,
         "iat": datetime.now(timezone.utc),
     }
@@ -29,7 +42,8 @@ def criar_token_recuperacao(id_aluno: int) -> str:
     return token if isinstance(token, str) else token.decode("utf-8")
 
 
-def validar_token_recuperacao(token: str) -> int | None:
+def validar_token_recuperacao(token: str) -> Aluno | None:
+    """Retorna o aluno se o token for válido, não expirado e ainda não utilizado."""
     try:
         data = jwt.decode(
             token,
@@ -40,7 +54,10 @@ def validar_token_recuperacao(token: str) -> int | None:
         return None
     if data.get("purpose") != "password_reset":
         return None
-    return data.get("id_aluno")
+    aluno = Aluno.objects.filter(pk=data.get("id_aluno")).first()
+    if aluno is None or not impressao_confere(data, aluno.senha):
+        return None
+    return aluno
 
 
 def montar_link_redefinicao(token: str) -> str:

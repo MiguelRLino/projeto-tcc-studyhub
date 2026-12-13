@@ -2,6 +2,7 @@
 
 from django.db import transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -45,7 +46,7 @@ def queryset_paginas(aluno):
 
 
 def obter_caderno_aluno(aluno, pk):
-    return queryset_cadernos(aluno).get(pk=pk)
+    return get_object_or_404(queryset_cadernos(aluno), pk=pk)
 
 
 class CadernoListCreateAPIView(generics.ListCreateAPIView):
@@ -214,7 +215,7 @@ class PaginaDuplicarAPIView(APIView):
     permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
-        pagina = queryset_paginas(request.user).get(pk=pk)
+        pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
         ultima = (
             pagina.caderno.paginas.filter(data_exclusao__isnull=True)
             .order_by("-ordem")
@@ -244,7 +245,7 @@ class PaginaMoverAPIView(APIView):
     permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
-        pagina = queryset_paginas(request.user).get(pk=pk)
+        pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
         serializer = MoverPaginaSerializer(
             data=request.data, context={"request": request}
         )
@@ -276,7 +277,7 @@ class PaginaFavoritarAPIView(APIView):
     permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def patch(self, request, pk):
-        pagina = queryset_paginas(request.user).get(pk=pk)
+        pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
         favorita = request.data.get("favorita")
         if favorita is None:
             pagina.favorita = not pagina.favorita
@@ -341,7 +342,7 @@ class PaginaExportarPdfAPIView(APIView):
     permission_classes = [IsAuthenticated, IsAluno, RequiresCadernoPlus]
 
     def post(self, request, pk):
-        pagina = queryset_paginas(request.user).get(pk=pk)
+        pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
         registrar_log_caderno(
             request.user,
             "EXPORTAR_PDF",
@@ -357,7 +358,7 @@ class ImagemUploadAPIView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, pk):
-        pagina = queryset_paginas(request.user).get(pk=pk)
+        pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
         arquivo = request.FILES.get("arquivo")
         if not arquivo:
             return Response(
