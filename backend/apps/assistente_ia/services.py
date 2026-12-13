@@ -1,6 +1,7 @@
 """Serviços do Assistente IA — Groq (ou Gemini), limite de uso e logs."""
 
 import logging
+import re
 
 import requests
 from django.conf import settings
@@ -82,6 +83,12 @@ def registrar_uso(aluno_id: int) -> None:
             cache.set(chave, 1, timeout=CACHE_LIMITE_TTL)
 
 
+def _remover_markdown(texto: str) -> str:
+    """Tira negrito e títulos: a tela mostra texto puro e os símbolos apareceriam."""
+    texto = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"\1", texto)
+    return re.sub(r"^#{1,6}[ \t]+", "", texto, flags=re.MULTILINE)
+
+
 def _chamar_groq(instrucao: str, conteudo: str) -> str:
     """Groq — API compatível com o formato de chat da OpenAI."""
     resposta = requests.post(
@@ -161,7 +168,7 @@ def gerar_resposta_ia(
         raise IAIndisponivelError("Não foi possível obter resposta da IA.") from exc
     if not texto:
         raise IAIndisponivelError("Resposta vazia da IA.")
-    return texto
+    return _remover_markdown(texto)
 
 
 def registrar_log_consulta(aluno, conversa_id: int) -> None:

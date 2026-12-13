@@ -212,6 +212,11 @@ class GerarRespostaIATestCase(SimpleTestCase):
         self.assertIn("2+2?", corpo["messages"][1]["content"])
 
     @patch("apps.assistente_ia.services.requests.post")
+    def test_remove_negrito_e_titulos_da_resposta(self, mock_post):
+        self._resposta(mock_post, conteudo="## Plano\n**Dia 1 – Soma**\n- 2 ** 3 = 8")
+        self.assertEqual(gerar_resposta_ia("Oi"), "Plano\nDia 1 – Soma\n- 2 ** 3 = 8")
+
+    @patch("apps.assistente_ia.services.requests.post")
     def test_limite_do_groq_vira_mensagem_de_limite(self, mock_post):
         self._resposta(mock_post, status_code=429)
         with self.assertRaises(LimiteUsoAtingidoError):
