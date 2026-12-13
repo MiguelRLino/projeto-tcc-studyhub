@@ -147,7 +147,9 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").strip().rstrip
 PASSWORD_RESET_HOURS = int(os.getenv("PASSWORD_RESET_HOURS", "1"))
 RESPONSAVEL_CONVITE_HORAS = int(os.getenv("RESPONSAVEL_CONVITE_HORAS", "48"))
 
-# Gemini — Assistente IA (chave somente no backend)
+# Assistente IA (chaves somente no backend): usa o Groq se houver chave; senão, o Gemini
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip()
 

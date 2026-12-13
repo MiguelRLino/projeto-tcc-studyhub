@@ -34,7 +34,7 @@ export default function UpgradePlusPage() {
         </p>
         <ul>
           <li>Caderno Digital</li>
-          <li>Assistente IA com Gemini</li>
+          <li>Assistente IA para estudos</li>
           <li>Notificações no Telegram</li>
           <li>Acompanhamento de responsáveis</li>
         </ul>

@@ -9,8 +9,8 @@ from rest_framework.views import APIView
 from apps.assistente_ia.models import ConversaIA
 from apps.assistente_ia.serializers import ConversaReadSerializer, PerguntaSerializer
 from apps.assistente_ia.services import (
-    GeminiConfigError,
-    GeminiIndisponivelError,
+    IAConfigError,
+    IAIndisponivelError,
     LimiteUsoAtingidoError,
     processar_pergunta,
 )
@@ -39,12 +39,12 @@ class AssistentePerguntarAPIView(APIView):
             return Response({"erro": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
         except ValueError as exc:
             return Response({"erro": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except GeminiConfigError:
+        except IAConfigError:
             return Response(
                 {"erro": "Não foi possível processar sua pergunta."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except GeminiIndisponivelError:
+        except IAIndisponivelError:
             return Response(
                 {"erro": "Não foi possível processar sua pergunta."},
                 status=status.HTTP_502_BAD_GATEWAY,

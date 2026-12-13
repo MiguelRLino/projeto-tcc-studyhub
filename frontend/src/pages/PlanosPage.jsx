@@ -27,7 +27,7 @@ const BENEFICIOS_FREE = [
 const BENEFICIOS_PLUS = [
   "Tudo do Free",
   "Caderno Digital completo",
-  "Assistente IA com Gemini",
+  "Assistente IA para estudos",
   "Notificações via Telegram",
   "Controle dos Pais / Responsáveis",
 ];
