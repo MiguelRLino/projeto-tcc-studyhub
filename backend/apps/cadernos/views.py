@@ -1,5 +1,6 @@
 ﻿import os
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -359,6 +360,11 @@ class ImagemUploadAPIView(APIView):
 
     def post(self, request, pk):
         pagina = get_object_or_404(queryset_paginas(request.user), pk=pk)
+        if not settings.UPLOADS_HABILITADOS:
+            return Response(
+                {"erro": "O envio de imagens não está disponível nesta versão online."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         arquivo = request.FILES.get("arquivo")
         if not arquivo:
             return Response(

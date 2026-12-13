@@ -78,10 +78,24 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+# Vercel — hosts do próprio projeto e HTTPS atrás do proxy (VERCEL é definida pela plataforma)
+if os.getenv("VERCEL"):
+    _hosts_vercel = [
+        h
+        for h in (os.getenv("VERCEL_PROJECT_PRODUCTION_URL"), os.getenv("VERCEL_URL"))
+        if h
+    ]
+    ALLOWED_HOSTS += _hosts_vercel
+    CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in _hosts_vercel]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 # MySQL — variáveis em .env (ver .env.example na raiz do backend)
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.mysql",
+        # TiDB Cloud (produção): MYSQL_ENGINE=django_tidb
+        "ENGINE": os.getenv("MYSQL_ENGINE", "django.db.backends.mysql"),
         "NAME": os.getenv("MYSQL_DATABASE", "sistema_estudos"),
         "USER": os.getenv("MYSQL_USER", "root"),
         "PASSWORD": os.getenv("MYSQL_PASSWORD", ""),
@@ -93,6 +107,11 @@ DATABASES = {
         },
     }
 }
+# Bancos na nuvem exigem conexão criptografada (com verificação do certificado)
+if os.getenv("MYSQL_SSL", "False").lower() in ("1", "true", "yes"):
+    import certifi
+
+    DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": certifi.where()}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -107,8 +126,11 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# No Vercel o disco é somente leitura: defina UPLOADS_HABILITADOS=False
+UPLOADS_HABILITADOS = os.getenv("UPLOADS_HABILITADOS", "True").lower() in ("1", "true", "yes")
 CADERNO_IMAGEM_MAX_MB = int(os.getenv("CADERNO_IMAGEM_MAX_MB", "5"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -159,6 +181,12 @@ CACHES = {
         "LOCATION": "studyhub-cache",
     }
 }
+# Com várias instâncias (Vercel) a memória não é compartilhada: guarda os contadores no banco
+if os.getenv("CACHE_NO_BANCO", "False").lower() in ("1", "true", "yes"):
+    CACHES["default"] = {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
 
 # E-mail — sem EMAIL_HOST usa console (link aparece no terminal do Django)
 EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
