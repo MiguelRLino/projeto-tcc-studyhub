@@ -102,6 +102,18 @@ class AlunoAuthAPITestCase(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertIn("access", res.data)
 
+    def test_cadastro_senha_fraca_devolve_lista_de_mensagens(self):
+        """O frontend espera erros.senha como lista (objeto aninhado vira [object Object])."""
+        res = self.client.post(
+            "/api/alunos/cadastro/",
+            {"nome": "Maria", "email": "fraca@example.com", "senha": "aaaaaaaa"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+        mensagens = res.json()["erros"]["senha"]
+        self.assertIsInstance(mensagens, list)
+        self.assertIn("A senha deve conter pelo menos uma letra maiúscula.", mensagens)
+
     def test_cadastro_rejeita_senha_curta(self):
         res = self.client.post(
             "/api/alunos/cadastro/",

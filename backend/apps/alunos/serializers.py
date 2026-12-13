@@ -2,13 +2,14 @@ from django.contrib.auth.hashers import check_password, make_password
 from rest_framework import serializers
 
 from apps.alunos.models import Aluno
-from apps.alunos.services.senha_validator import mensagem_erro_senha
+from apps.alunos.services.senha_validator import validar_senha_forte
 
 
-def _validar_campo_senha(value: str, field_name: str = "senha") -> str:
-    msg = mensagem_erro_senha(value or "")
-    if msg:
-        raise serializers.ValidationError({field_name: msg})
+def _validar_campo_senha(value: str) -> str:
+    """Para uso em validate_<campo>: o DRF já associa a lista de erros ao campo."""
+    erros = validar_senha_forte(value or "")
+    if erros:
+        raise serializers.ValidationError(erros)
     return value
 
 
@@ -36,7 +37,7 @@ class AlunoCadastroSerializer(serializers.ModelSerializer):
         return value
 
     def validate_senha(self, value: str) -> str:
-        return _validar_campo_senha(value, "senha")
+        return _validar_campo_senha(value)
 
     def create(self, validated_data):
         senha_plana = validated_data.pop("senha")
@@ -97,7 +98,7 @@ class AlunoRecuperarSenhaConfirmarSerializer(serializers.Serializer):
     senha_nova = serializers.CharField(min_length=8, max_length=128, write_only=True)
 
     def validate_senha_nova(self, value: str) -> str:
-        return _validar_campo_senha(value, "senha_nova")
+        return _validar_campo_senha(value)
 
 
 class AlunoAlterarSenhaSerializer(serializers.Serializer):
@@ -110,5 +111,7 @@ class AlunoAlterarSenhaSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"senha_atual": "Senha atual incorreta."}
             )
-        _validar_campo_senha(attrs.get("senha_nova", ""), "senha_nova")
+        erros = validar_senha_forte(attrs.get("senha_nova", ""))
+        if erros:
+            raise serializers.ValidationError({"senha_nova": erros})
         return attrs

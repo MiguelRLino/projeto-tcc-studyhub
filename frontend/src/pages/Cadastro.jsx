@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
 import { Lock, Mail, User } from "lucide-react";
 import AuthShell from "../components/AuthShell";
 import AuthInput from "../components/AuthInput";
+import BotaoGoogle from "../components/BotaoGoogle";
+import RegrasSenha from "../components/RegrasSenha";
 import { api, extrairMensagemErro } from "../services/api";
 import { salvarSessao, TIPO_ALUNO } from "../services/authService";
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 export default function Cadastro() {
   const navigate = useNavigate();
@@ -94,6 +93,7 @@ export default function Cadastro() {
           required
           minLength={8}
         />
+        <RegrasSenha senha={senha} />
 
         {erro ? (
           <p className="auth-error" role="alert">
@@ -106,31 +106,12 @@ export default function Cadastro() {
         </button>
       </form>
 
-      {googleClientId ? (
-        <>
-          <div className="auth-divider" role="separator">
-            <span>ou</span>
-          </div>
-          <p className="auth-google-hint">Cadastre-se com sua conta Google (opcional)</p>
-          <div className={`auth-google-wrap${carregando ? " auth-google-wrap--busy" : ""}`}>
-            <GoogleLogin
-              onSuccess={(res) => enviarCredentialGoogle(res.credential)}
-              onError={() => setErro("Não foi possível usar o Google. Tente de novo.")}
-              theme="filled_black"
-              size="large"
-              text="continue_with"
-              shape="pill"
-              width={340}
-              locale="pt-BR"
-            />
-          </div>
-        </>
-      ) : (
-        <p className="auth-google-missing">
-          Para habilitar o botão Google, defina <code>VITE_GOOGLE_CLIENT_ID</code> no{" "}
-          <code>.env</code> do frontend.
-        </p>
-      )}
+      <BotaoGoogle
+        dica="Cadastre-se com sua conta Google (opcional)"
+        carregando={carregando}
+        onCredential={enviarCredentialGoogle}
+        onErro={setErro}
+      />
 
       <div className="auth-card-footer">
         Já tem uma conta?{" "}

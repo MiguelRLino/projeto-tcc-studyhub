@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
 import { Lock, Mail } from "lucide-react";
 import AuthShell from "../components/AuthShell";
 import AuthInput from "../components/AuthInput";
+import BotaoGoogle from "../components/BotaoGoogle";
 import { api, extrairMensagemErro } from "../services/api";
 import {
   destinoPosLogin,
@@ -11,8 +11,6 @@ import {
   TIPO_ALUNO,
   TIPO_RESPONSAVEL,
 } from "../services/authService";
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -126,31 +124,12 @@ export default function Login() {
         </p>
       ) : null}
 
-      {googleClientId ? (
-        <>
-          <div className="auth-divider" role="separator">
-            <span>ou</span>
-          </div>
-          <p className="auth-google-hint">Entre com sua conta Google (opcional)</p>
-          <div className={`auth-google-wrap${carregando ? " auth-google-wrap--busy" : ""}`}>
-            <GoogleLogin
-              onSuccess={(res) => enviarCredentialGoogle(res.credential)}
-              onError={() => setErro("Não foi possível usar o Google. Tente de novo.")}
-              theme="filled_black"
-              size="large"
-              text="continue_with"
-              shape="pill"
-              width={340}
-              locale="pt-BR"
-            />
-          </div>
-        </>
-      ) : (
-        <p className="auth-google-missing">
-          Para habilitar o botão Google, defina <code>VITE_GOOGLE_CLIENT_ID</code> no{" "}
-          <code>.env</code> do frontend.
-        </p>
-      )}
+      <BotaoGoogle
+        dica="Entre com sua conta Google (opcional)"
+        carregando={carregando}
+        onCredential={enviarCredentialGoogle}
+        onErro={setErro}
+      />
 
       <div className="auth-card-footer">
         Não tem uma conta?{" "}

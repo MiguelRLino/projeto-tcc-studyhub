@@ -3,17 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, KeyRound, Lock } from "lucide-react";
 import AuthShell from "../components/AuthShell";
 import AuthInput from "../components/AuthInput";
+import RegrasSenha, { RegraSenha } from "../components/RegrasSenha";
 import { extrairMensagemErro } from "../services/api";
 import { confirmarNovaSenha } from "../services/recuperacaoService";
-
-function RegraSenha({ ok, children }) {
-  return (
-    <li className={ok ? "ok" : ""}>
-      <span className="auth-regra-dot" aria-hidden />
-      {children}
-    </li>
-  );
-}
+import { senhaAtendeRegras } from "../utils/senha";
 
 export default function RedefinirSenha() {
   const [params] = useSearchParams();
@@ -34,7 +27,7 @@ export default function RedefinirSenha() {
   const [sucesso, setSucesso] = useState("");
   const [carregando, setCarregando] = useState(false);
 
-  const temMinimo = senha.length >= 8;
+  const senhaValida = senhaAtendeRegras(senha);
   const senhasIguais = senha.length > 0 && senha === confirmacao;
 
   async function handleSubmit(e) {
@@ -44,8 +37,8 @@ export default function RedefinirSenha() {
       setErro("Link inválido. Solicite uma nova recuperação de senha.");
       return;
     }
-    if (!temMinimo) {
-      setErro("A senha deve ter pelo menos 8 caracteres.");
+    if (!senhaValida) {
+      setErro("A senha ainda não atende a todos os requisitos.");
       return;
     }
     if (!senhasIguais) {
@@ -148,10 +141,9 @@ export default function RedefinirSenha() {
           permitirAlternarVisibilidade
         />
 
-        <ul className="auth-regras-senha" aria-label="Requisitos da senha">
-          <RegraSenha ok={temMinimo}>Pelo menos 8 caracteres</RegraSenha>
+        <RegrasSenha senha={senha}>
           <RegraSenha ok={senhasIguais}>Senhas iguais nos dois campos</RegraSenha>
-        </ul>
+        </RegrasSenha>
 
         {erro ? (
           <p className="auth-error" role="alert">
@@ -162,7 +154,7 @@ export default function RedefinirSenha() {
         <button
           type="submit"
           className="auth-submit"
-          disabled={carregando || !temMinimo || !senhasIguais}
+          disabled={carregando || !senhaValida || !senhasIguais}
         >
           {carregando ? "Salvando…" : "Salvar nova senha"}
         </button>
