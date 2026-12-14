@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Crown, Lock } from "lucide-react";
+import { PAGAMENTO_DISPONIVEL } from "../services/assinaturaService";
 import "../styles/planos.css";
 
 const LABELS = {
@@ -29,8 +30,9 @@ export default function UpgradePlusPage() {
         </div>
         <h1>Exclusivo do StudyHub Plus</h1>
         <p>
-          <strong>{nome}</strong> está disponível no plano Plus por{" "}
+          <strong>{nome}</strong> faz parte do plano Plus, de{" "}
           <strong>R$ 29,90/mês</strong>.
+          {!PAGAMENTO_DISPONIVEL ? " A assinatura estará disponível em breve." : null}
         </p>
         <ul>
           <li>Caderno Digital</li>

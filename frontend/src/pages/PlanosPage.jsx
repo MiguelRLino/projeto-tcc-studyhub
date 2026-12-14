@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { extrairMensagemErro } from "../services/api";
 import {
+  PAGAMENTO_DISPONIVEL,
   criarCheckoutPlus,
   sincronizarAssinatura,
 } from "../services/assinaturaService";
@@ -167,12 +168,16 @@ export default function PlanosPage() {
               type="button"
               className="planos-btn planos-btn-primary"
               onClick={handleAssinar}
-              disabled={assinando}
+              disabled={assinando || !PAGAMENTO_DISPONIVEL}
             >
-              {assinando ? "Redirecionando…" : "Assinar Plus"}
+              {!PAGAMENTO_DISPONIVEL
+                ? "Em breve"
+                : assinando
+                  ? "Redirecionando…"
+                  : "Assinar Plus"}
             </button>
           )}
-          {!temPlus ? (
+          {!temPlus && PAGAMENTO_DISPONIVEL ? (
             <button
               type="button"
               className="planos-linkish"

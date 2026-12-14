@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Crown, CreditCard, Sparkles } from "lucide-react";
 import { extrairMensagemErro } from "../../services/api";
 import {
+  PAGAMENTO_DISPONIVEL,
   cancelarAssinatura,
   criarCheckoutPlus,
   listarPagamentos,
@@ -208,14 +209,16 @@ export default function MinhaAssinatura({ onMensagem }) {
                       : "shell-btn-primary sh-assinatura-cta"
                   }
                   onClick={handleAssinar}
-                  disabled={busy}
+                  disabled={busy || !PAGAMENTO_DISPONIVEL}
                 >
                   <Crown size={16} aria-hidden />
-                  {busy && assinatura.status !== "PENDING"
-                    ? "Abrindo checkout…"
-                    : assinatura.status === "PENDING"
-                      ? "Gerar novo checkout"
-                      : "Assinar StudyHub Plus"}
+                  {!PAGAMENTO_DISPONIVEL
+                    ? "StudyHub Plus em breve"
+                    : busy && assinatura.status !== "PENDING"
+                      ? "Abrindo checkout…"
+                      : assinatura.status === "PENDING"
+                        ? "Gerar novo checkout"
+                        : "Assinar StudyHub Plus"}
                 </button>
               </>
             ) : (

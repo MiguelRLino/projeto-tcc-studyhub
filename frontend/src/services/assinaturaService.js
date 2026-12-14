@@ -1,5 +1,8 @@
 import { api } from "./api";
 
+/** Mude para true quando a cobrança do Plus estiver testada e liberada. */
+export const PAGAMENTO_DISPONIVEL = false;
+
 export function listarPlanos() {
   return api.get("/api/planos/");
 }
